@@ -302,7 +302,7 @@ static const char *kUnityFrameworkName = "UnityFramework";
     }
 
     self.unityBase = base;
-    self.attached = YES;
+    _attached = YES;
     DOKRWLog(@"ff: attached pid=%d proc=0x%llx UnityFramework base=0x%llx",
              pid, (unsigned long long)ffProc, (unsigned long long)base);
 
@@ -315,10 +315,10 @@ static const char *kUnityFrameworkName = "UnityFramework";
     if (!self.attached && self.targetProc == 0) return;
     DOKRWLog(@"ff: detach pid=%d", self.attachedPid);
 
-    self.attached = NO;
-    self.attachedPid = 0;
-    self.targetProc = 0;
-    self.unityBase = 0;
+    _attached = NO;
+    _attachedPid = 0;
+    _targetProc = 0;
+    _unityBase = 0;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
 }
