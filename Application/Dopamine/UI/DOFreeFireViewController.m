@@ -16,6 +16,7 @@ typedef NS_ENUM(NSInteger, DOFreeFireTab) {
     DOFreeFireTabStatus = 0,
     DOFreeFireTabESP,
     DOFreeFireTabAim,
+    DOFreeFireTabSpeed,
 };
 
 static NSString * const kCellID = @"DOFreeFireCell";
@@ -29,6 +30,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     NSArray<NSString *> *_statusKeys;
     NSArray<NSString *> *_espKeys;
     NSArray<NSString *> *_aimKeys;
+    NSArray<NSString *> *_speedKeys;
 }
 
 - (void)viewDidLoad
@@ -37,7 +39,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     self.title = @"FreeFire";
     self.view.backgroundColor = [UIColor systemBackgroundColor];
 
-    _tabs = [[UISegmentedControl alloc] initWithItems:@[@"Status", @"ESP", @"Aim"]];
+    _tabs = [[UISegmentedControl alloc] initWithItems:@[@"Status", @"ESP", @"Aim", @"Speed"]];
     _tabs.selectedSegmentIndex = DOFreeFireTabESP;
     _tabs.translatesAutoresizingMaskIntoConstraints = NO;
     [_tabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];
@@ -66,7 +68,9 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     _statusKeys = @[@"process", @"attach", @"base"];
     _espKeys = @[@"espEnabled", @"espShowBoxes", @"espShowLines", @"espShowHealth",
                  @"espShowNames", @"espShowDistance", @"espShowPlayerCount", @"espShowBones"];
-    _aimKeys = @[@"aimEnabled", @"aimDrawFov", @"aimFovRadius"];
+    _aimKeys = @[@"aimEnabled", @"silentAim", @"aimShowFov", @"aimFov", @"aimSpeed",
+                 @"aimTrigger", @"aimIgnoreBot", @"aimIgnoreKnock", @"aimCheckVisible", @"aimLine"];
+    _speedKeys = @[@"speedEnabled"];
 
     [self startWatching];
 }
@@ -125,11 +129,11 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
 - (void)toggleChanged:(UISwitch *)sw
 {
     DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
-    NSIndexPath *path = [_table indexPathForCell:(UITableViewCell *)sw.superview.superview];
+    NSIndexPath *path = [self indexPathForControl:sw];
     if (!path) return;
 
     NSString *key = [self keyForPath:path];
-    if (!key || [key isEqualToString:@"aimFovRadius"]) return;
+    if (!key || [key isEqualToString:@"aimFov"] || [key isEqualToString:@"aimSpeed"]) return;
 
     BOOL on = sw.isOn;
     if ([key isEqualToString:@"espEnabled"]) bridge.espEnabled = on;
@@ -141,19 +145,46 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     else if ([key isEqualToString:@"espShowPlayerCount"]) bridge.espShowPlayerCount = on;
     else if ([key isEqualToString:@"espShowBones"]) bridge.espShowBones = on;
     else if ([key isEqualToString:@"aimEnabled"]) bridge.aimEnabled = on;
-    else if ([key isEqualToString:@"aimDrawFov"]) bridge.aimDrawFov = on;
+    else if ([key isEqualToString:@"silentAim"]) bridge.silentAim = on;
+    else if ([key isEqualToString:@"aimShowFov"]) bridge.aimShowFov = on;
+    else if ([key isEqualToString:@"aimTrigger"]) bridge.aimTrigger = on ? 1 : 0;
+    else if ([key isEqualToString:@"aimIgnoreBot"]) bridge.aimIgnoreBot = on;
+    else if ([key isEqualToString:@"aimIgnoreKnock"]) bridge.aimIgnoreKnock = on;
+    else if ([key isEqualToString:@"aimCheckVisible"]) bridge.aimCheckVisible = on;
+    else if ([key isEqualToString:@"aimLine"]) bridge.aimLine = on;
+    else if ([key isEqualToString:@"speedEnabled"]) bridge.speedEnabled = on;
 
     DOKRWLog(@"ff: function %@ -> %@", key, on ? @"on" : @"off");
+}
+
+- (NSIndexPath *)indexPathForControl:(UIControl *)control
+{
+    for (UITableViewCell *cell in [_table visibleCells]) {
+        if (cell.accessoryView == control) return [_table indexPathForCell:cell];
+    }
+    return nil;
 }
 
 - (void)fovSliderChanged:(UISlider *)slider
 {
     DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
-    bridge.aimFovRadius = slider.value;
-    NSIndexPath *path = [NSIndexPath indexPathForRow:_aimKeys.count - 1 inSection:DOFreeFireTabAim];
+    bridge.aimFov = slider.value;
+    NSIndexPath *path = [self indexPathForControl:slider];
+    if (!path) return;
     UITableViewCell *cell = [_table cellForRowAtIndexPath:path];
     cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f", slider.value];
-    DOKRWLog(@"ff: aimFovRadius -> %.0f", slider.value);
+    DOKRWLog(@"ff: aimFov -> %.0f", slider.value);
+}
+
+- (void)speedSliderChanged:(UISlider *)slider
+{
+    DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
+    bridge.aimSpeed = slider.value;
+    NSIndexPath *path = [self indexPathForControl:slider];
+    if (!path) return;
+    UITableViewCell *cell = [_table cellForRowAtIndexPath:path];
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f", slider.value];
+    DOKRWLog(@"ff: aimSpeed -> %.0f", slider.value);
 }
 
 #pragma mark - Row model
@@ -182,9 +213,17 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
             @"espShowDistance" : @"Distance",
             @"espShowPlayerCount" : @"Player count",
             @"espShowBones" : @"Bones",
-            @"aimEnabled" : @"Aim",
-            @"aimDrawFov" : @"Draw FOV",
-            @"aimFovRadius" : @"FOV radius",
+            @"aimEnabled" : @"Aimbot",
+            @"silentAim" : @"Silent aim",
+            @"aimShowFov" : @"Draw FOV circle",
+            @"aimFov" : @"FOV radius",
+            @"aimSpeed" : @"Aim speed",
+            @"aimTrigger" : @"Trigger bot",
+            @"aimIgnoreBot" : @"Ignore bots",
+            @"aimIgnoreKnock" : @"Ignore knocked",
+            @"aimCheckVisible" : @"Check visibility",
+            @"aimLine" : @"Aim line",
+            @"speedEnabled" : @"Speed",
         };
     });
     static NSDictionary<NSString *, NSString *> *statusTitles = nil;
@@ -209,7 +248,14 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     if ([key isEqualToString:@"espShowPlayerCount"]) return bridge.espShowPlayerCount;
     if ([key isEqualToString:@"espShowBones"]) return bridge.espShowBones;
     if ([key isEqualToString:@"aimEnabled"]) return bridge.aimEnabled;
-    if ([key isEqualToString:@"aimDrawFov"]) return bridge.aimDrawFov;
+    if ([key isEqualToString:@"silentAim"]) return bridge.silentAim;
+    if ([key isEqualToString:@"aimShowFov"]) return bridge.aimShowFov;
+    if ([key isEqualToString:@"aimTrigger"]) return bridge.aimTrigger != 0;
+    if ([key isEqualToString:@"aimIgnoreBot"]) return bridge.aimIgnoreBot;
+    if ([key isEqualToString:@"aimIgnoreKnock"]) return bridge.aimIgnoreKnock;
+    if ([key isEqualToString:@"aimCheckVisible"]) return bridge.aimCheckVisible;
+    if ([key isEqualToString:@"aimLine"]) return bridge.aimLine;
+    if ([key isEqualToString:@"speedEnabled"]) return bridge.speedEnabled;
     return NO;
 }
 
@@ -246,6 +292,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         case DOFreeFireTabStatus: return _statusKeys;
         case DOFreeFireTabESP: return _espKeys;
         case DOFreeFireTabAim: return _aimKeys;
+        case DOFreeFireTabSpeed: return _speedKeys;
         default: return @[];
     }
 }
@@ -256,6 +303,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         case DOFreeFireTabStatus: return @"Status";
         case DOFreeFireTabESP: return @"ESP";
         case DOFreeFireTabAim: return @"Aim";
+        case DOFreeFireTabSpeed: return @"Speed";
         default: return nil;
     }
 }
@@ -281,19 +329,33 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
+    cell.detailTextLabel.text = nil;
 
     NSString *key = [self keyForPath:indexPath];
     cell.textLabel.text = [self titleForKey:key];
     cell.selectionStyle = UITableViewCellSelectionStyleNone;
 
-    if (indexPath.section == DOFreeFireTabAim &&
-        [key isEqualToString:@"aimFovRadius"]) {
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabAim &&
+        [key isEqualToString:@"aimFov"]) {
         UISlider *slider = [[UISlider alloc] init];
         slider.minimumValue = 20.0f;
         slider.maximumValue = 400.0f;
-        slider.value = [DOFreeFireBridge sharedInstance].aimFovRadius;
+        slider.value = [DOFreeFireBridge sharedInstance].aimFov;
         slider.frame = CGRectMake(0, 0, 180, 31);
         [slider addTarget:self action:@selector(fovSliderChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f", slider.value];
+        cell.accessoryView = slider;
+        return cell;
+    }
+
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabAim &&
+        [key isEqualToString:@"aimSpeed"]) {
+        UISlider *slider = [[UISlider alloc] init];
+        slider.minimumValue = 100.0f;
+        slider.maximumValue = 2000.0f;
+        slider.value = [DOFreeFireBridge sharedInstance].aimSpeed;
+        slider.frame = CGRectMake(0, 0, 180, 31);
+        [slider addTarget:self action:@selector(speedSliderChanged:) forControlEvents:UIControlEventValueChanged];
         cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f", slider.value];
         cell.accessoryView = slider;
         return cell;

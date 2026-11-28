@@ -11,14 +11,6 @@ NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridg
 
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
-extern kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t);
-extern kern_return_t mach_vm_read_overwrite(vm_map_t target_task, mach_vm_address_t address,
-                                            mach_vm_size_t size, mach_vm_address_t data,
-                                            mach_vm_size_t *outsize);
-extern kern_return_t mach_vm_region_recurse(vm_map_t target_task, mach_vm_address_t *address,
-                                            mach_vm_size_t *size, natural_t *depth,
-                                            vm_region_recurse_info_t info,
-                                            mach_msg_type_number_t *infoCnt);
 
 #ifndef PROC_ALL_PIDS
 #define PROC_ALL_PIDS 1
@@ -28,11 +20,12 @@ extern kern_return_t mach_vm_region_recurse(vm_map_t target_task, mach_vm_addres
 static const uint64_t kImageRegionLow  = 0x100000000ULL;
 static const uint64_t kImageRegionHigh = 0x1600000000ULL;
 
+static const char *kUnityFrameworkName = "UnityFramework";
+
 @interface DOFreeFireBridge ()
-@property (nonatomic, assign, getter=isAttached) BOOL attached;
 @property (nonatomic, assign) pid_t attachedPid;
+@property (nonatomic, assign) uint64_t targetProc;
 @property (nonatomic, assign) uint64_t unityBase;
-@property (nonatomic, assign) mach_port_t taskPort;
 @end
 
 @implementation DOFreeFireBridge
@@ -52,8 +45,8 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
     if ((self = [super init])) {
         _attached = NO;
         _attachedPid = 0;
+        _targetProc = 0;
         _unityBase = 0;
-        _taskPort = MACH_PORT_NULL;
         _espEnabled = NO;
         _espShowBoxes = YES;
         _espShowLines = YES;
@@ -63,8 +56,17 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
         _espShowPlayerCount = YES;
         _espShowBones = NO;
         _aimEnabled = NO;
-        _aimFovRadius = 120.0f;
-        _aimDrawFov = YES;
+        _aimShowFov = YES;
+        _aimFov = 250.0f;
+        _aimSpeed = 1000.0f;
+        _aimPos = 0;
+        _aimTrigger = 0;
+        _aimIgnoreBot = NO;
+        _aimIgnoreKnock = NO;
+        _aimCheckVisible = YES;
+        _aimLine = NO;
+        _silentAim = NO;
+        _speedEnabled = NO;
     }
     return self;
 }
@@ -81,8 +83,17 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
         @"espShowPlayerCount" : @(self.espShowPlayerCount),
         @"espShowBones" : @(self.espShowBones),
         @"aimEnabled" : @(self.aimEnabled),
-        @"aimFovRadius" : @(self.aimFovRadius),
-        @"aimDrawFov" : @(self.aimDrawFov),
+        @"aimShowFov" : @(self.aimShowFov),
+        @"aimFov" : @(self.aimFov),
+        @"aimSpeed" : @(self.aimSpeed),
+        @"aimPos" : @(self.aimPos),
+        @"aimTrigger" : @(self.aimTrigger),
+        @"aimIgnoreBot" : @(self.aimIgnoreBot),
+        @"aimIgnoreKnock" : @(self.aimIgnoreKnock),
+        @"aimCheckVisible" : @(self.aimCheckVisible),
+        @"aimLine" : @(self.aimLine),
+        @"silentAim" : @(self.silentAim),
+        @"speedEnabled" : @(self.speedEnabled),
     };
 }
 
@@ -117,6 +128,44 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
     return -1;
 }
 
+- (BOOL)isFreeFireRunning
+{
+    return [self findFreeFirePid] > 0;
+}
+
+// --------------------------------------------------- kernel-chain vm read
+// The whole read path lives in the kernel chain: proc -> task -> vm_map ->
+// pmap -> ttep, then vreadbuf walks the target page tables and reads the
+// physical page via the physrw primitive. No task port is ever created.
+
+- (uint64_t)targetTtep
+{
+    if (!self.targetProc) return 0;
+    uint64_t task = proc_task(self.targetProc);
+    if (!task) return 0;
+    uint64_t map = kread_ptr(task + koffsetof(task, map));
+    if (!map) return 0;
+    uint64_t pmap = kread_ptr(map + koffsetof(vm_map, pmap));
+    if (!pmap) return 0;
+    return kread64(pmap + koffsetof(pmap, ttep));
+}
+
+- (int)ffRead:(uint64_t)va into:(void *)outData length:(size_t)len
+{
+    if (!self.targetProc || !outData || len == 0) return -1;
+    uint64_t ttep = [self targetTtep];
+    if (!ttep) return -1;
+    return vreadbuf(ttep, (const void *)va, outData, len);
+}
+
+- (int)ffWrite:(uint64_t)va from:(const void *)data length:(size_t)len
+{
+    if (!self.targetProc || !data || len == 0) return -1;
+    uint64_t ttep = [self targetTtep];
+    if (!ttep) return -1;
+    return vwritebuf(ttep, (void *)va, data, len);
+}
+
 // ------------------------------------------------- Mach-O install-name check
 // Ported from DSWUnity / darksword-fun (ff_is_module_macho): a mapped base is
 // a real dylib when its LC_ID_DYLIB install name contains image_name. The
@@ -128,10 +177,7 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
 
     struct mach_header_64 header;
     memset(&header, 0, sizeof(header));
-    mach_vm_size_t got = 0;
-    kern_return_t kr = mach_vm_read_overwrite(self.taskPort, (mach_vm_address_t)base,
-                                              sizeof(header), (mach_vm_address_t)&header, &got);
-    if (kr != KERN_SUCCESS || got != sizeof(header)) return NO;
+    if ([self ffRead:base into:&header length:sizeof(header)] != 0) return NO;
     if (header.magic != MH_MAGIC_64 || header.filetype != MH_DYLIB ||
         header.ncmds == 0 || header.ncmds >= 256) return NO;
 
@@ -140,25 +186,18 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
 
     for (uint32_t i = 0; i < header.ncmds; i++) {
         uint32_t cmd = 0, cmdsize = 0;
-        kr = mach_vm_read_overwrite(self.taskPort, (mach_vm_address_t)cmdOffset, sizeof(cmd),
-                                    (mach_vm_address_t)&cmd, &got);
-        if (kr != KERN_SUCCESS || got != sizeof(cmd)) break;
-        kr = mach_vm_read_overwrite(self.taskPort, (mach_vm_address_t)cmdOffset + 4, sizeof(cmdsize),
-                                    (mach_vm_address_t)&cmdsize, &got);
-        if (kr != KERN_SUCCESS || got != sizeof(cmdsize)) break;
+        if ([self ffRead:cmdOffset into:&cmd length:sizeof(cmd)] != 0) break;
+        if ([self ffRead:cmdOffset + 4 into:&cmdsize length:sizeof(cmdsize)] != 0) break;
         if (cmdsize < 8 || cmdsize > 4096 || cmdOffset + cmdsize > commandsEnd) break;
 
         if (cmd == LC_ID_DYLIB) {
             uint32_t strOffset = 0;
-            kr = mach_vm_read_overwrite(self.taskPort, (mach_vm_address_t)cmdOffset + 8, sizeof(strOffset),
-                                        (mach_vm_address_t)&strOffset, &got);
-            if (kr != KERN_SUCCESS || got != sizeof(strOffset) || strOffset >= cmdsize) break;
+            if ([self ffRead:cmdOffset + 8 into:&strOffset length:sizeof(strOffset)] != 0) break;
+            if (strOffset >= cmdsize) break;
             char nameBuf[128] = {0};
             size_t readLen = sizeof(nameBuf) - 1;
             if (cmdsize - strOffset < readLen) readLen = cmdsize - strOffset;
-            kr = mach_vm_read_overwrite(self.taskPort, (mach_vm_address_t)cmdOffset + strOffset, readLen,
-                                        (mach_vm_address_t)nameBuf, &got);
-            if (kr != KERN_SUCCESS || got != readLen) break;
+            if ([self ffRead:cmdOffset + strOffset into:nameBuf length:readLen] != 0) break;
             return strstr(nameBuf, imageName) != NULL;
         }
         cmdOffset += cmdsize;
@@ -166,40 +205,42 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
     return NO;
 }
 
-// Walk the target's vm regions with the task port and test every low-address
-// region start for a Mach-O dylib whose install name matches (port of
-// ff_scan_vmmap_for_module, region walk instead of vm_map entries — no kernel
-// struct offsets, works across the supported version matrix).
+// Walk the target's vm_map from the kernel side (header -> first entry ->
+// next links) and test every executable low-address region start for a
+// Mach-O dylib whose install name matches. No task port, no user-side
+// region API — pure kernel R/W.
 - (uint64_t)scanForImageNamed:(const char *)imageName
 {
     uint64_t found = 0;
     int checked = 0;
-    mach_vm_address_t address = kImageRegionLow;
-    while (address < kImageRegionHigh) {
-        mach_vm_size_t size = 0;
-        natural_t depth = 0;
-        struct vm_region_submap_info_64 info;
-        mach_msg_type_number_t count = VM_REGION_SUBMAP_INFO_COUNT_64;
-        kern_return_t kr = mach_vm_region_recurse(self.taskPort, &address, &size, &depth,
-                                                  (vm_region_recurse_info_t)&info, &count);
-        if (kr != KERN_SUCCESS) break;
-        if (info.is_submap) {
-            depth++;
-            address += size;
-            continue;
-        }
-        if ((info.protection & VM_PROT_READ) && (info.protection & VM_PROT_EXECUTE)) {
+
+    uint64_t task = proc_task(self.targetProc);
+    if (!task) return 0;
+    uint64_t map = kread_ptr(task + koffsetof(task, map));
+    if (!map) return 0;
+
+    uint64_t hdr = map + koffsetof(vm_map, hdr);
+    uint64_t entry = kread_ptr(hdr + koffsetof(vm_map_header, first));
+    int walked = 0;
+    while (entry && entry != hdr && walked < 8192) {
+        uint64_t start = kread64(entry + koffsetof(vm_map_entry, start));
+        uint64_t end = kread64(entry + koffsetof(vm_map_entry, end));
+        uint64_t next = kread_ptr(entry + koffsetof(vm_map_entry, next));
+
+        if (end > start && (end - start) >= 0x4000 &&
+            start >= kImageRegionLow && start < kImageRegionHigh) {
             checked++;
             if (checked > 6000) break;
-            if ([self regionIsImageNamed:(uint64_t)address imageName:imageName]) {
-                found = (uint64_t)address;
+            if ([self regionIsImageNamed:start imageName:imageName]) {
+                found = start;
                 break;
             }
         }
-        address += size;
+        entry = next;
+        walked++;
     }
-    DOKRWLog(@"ff: region scan: %d candidates checked, UnityFramework found=0x%llx",
-             checked, (unsigned long long)found);
+    DOKRWLog(@"ff: vm_map walk: %d entries, %d candidates checked, %s found=0x%llx",
+             walked, checked, imageName, (unsigned long long)found);
     return found;
 }
 
@@ -229,48 +270,41 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
     BOOL zeroed = [krw zeroExtmodStatisticsForPid:pid];
     DOKRWLog(@"ff: extmod zero target=%@", zeroed ? @"yes" : @"no");
 
-    // Data-only AMFI sidestep (same mechanism Dopamine's full jailbreak uses
-    // before taking a task port): mark the game CS_DEBUGGED so task_for_pid
-    // is allowed without get-task-allow. proc structs are kernel DATA, so
-    // this works from the KRW-only stack without a PPL bypass.
     uint64_t ffProc = proc_find(pid);
-    if (ffProc) {
-        uint32_t oldFlags = proc_getcsflags(ffProc);
-        proc_csflags_set(ffProc, oldFlags | 0x10000000u /* CS_DEBUGGED */ | 0x4u /* CS_GET_TASK_ALLOW */);
-        DOKRWLog(@"ff: csflags pid=%d 0x%x -> 0x%x", pid, oldFlags,
-                 proc_getcsflags(ffProc));
-    } else {
-        DOKRWLog(@"ff: proc_find(%d) failed, trying task_for_pid anyway", pid);
-    }
-
-    mach_port_t port = MACH_PORT_NULL;
-    kern_return_t kr = task_for_pid(mach_task_self(), pid, &port);
-    if (kr != KERN_SUCCESS || port == MACH_PORT_NULL) {
+    if (!ffProc) {
         if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:3
             userInfo:@{NSLocalizedDescriptionKey :
-                       [NSString stringWithFormat:@"task_for_pid(%d) failed: %d (%s)", pid, kr, mach_error_string(kr)]}];
+                       [NSString stringWithFormat:@"proc_find(%d) failed in the kernel chain.", pid]}];
         return *error;
     }
-    self.taskPort = port;
+
+    self.targetProc = ffProc;
     self.attachedPid = pid;
-    DOKRWLog(@"ff: task port acquired pid=%d port=%d", pid, port);
 
-    BOOL selfZeroed = [krw zeroExtmodStatisticsForPid:getpid()];
-    DOKRWLog(@"ff: extmod zero self=%@", selfZeroed ? @"yes" : @"no");
-
-    uint64_t base = [self scanForImageNamed:"UnityFramework"];
-    if (base == 0) {
-        mach_port_deallocate(mach_task_self(), port);
-        self.taskPort = MACH_PORT_NULL;
+    // Sanity check: the pmap walk must be able to read the target's memory
+    // before we report a successful attach.
+    uint64_t probeTtep = [self targetTtep];
+    if (!probeTtep) {
+        self.targetProc = 0;
         self.attachedPid = 0;
         if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:4
+            userInfo:@{NSLocalizedDescriptionKey : @"Failed to resolve the target page tables."}];
+        return *error;
+    }
+
+    uint64_t base = [self scanForImageNamed:kUnityFrameworkName];
+    if (base == 0) {
+        self.targetProc = 0;
+        self.attachedPid = 0;
+        if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:5
             userInfo:@{NSLocalizedDescriptionKey : @"UnityFramework base not found in FreeFire regions."}];
         return *error;
     }
 
     self.unityBase = base;
     self.attached = YES;
-    DOKRWLog(@"ff: attached pid=%d UnityFramework base=0x%llx", pid, (unsigned long long)base);
+    DOKRWLog(@"ff: attached pid=%d proc=0x%llx UnityFramework base=0x%llx",
+             pid, (unsigned long long)ffProc, (unsigned long long)base);
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
     return nil;
@@ -278,15 +312,12 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
 
 - (void)detach
 {
-    if (!self.attached && self.taskPort == MACH_PORT_NULL) return;
+    if (!self.attached && self.targetProc == 0) return;
     DOKRWLog(@"ff: detach pid=%d", self.attachedPid);
 
-    if (self.taskPort != MACH_PORT_NULL) {
-        mach_port_deallocate(mach_task_self(), self.taskPort);
-        self.taskPort = MACH_PORT_NULL;
-    }
     self.attached = NO;
     self.attachedPid = 0;
+    self.targetProc = 0;
     self.unityBase = 0;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
