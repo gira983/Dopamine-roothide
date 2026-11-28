@@ -9,7 +9,7 @@
 /* Begin PBXBuildFile section */
 		AA0000000000000000000001 /* LaraPersistence.m in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* LaraPersistence.m */; };
 		042479A22B66916B0082581B /* DOCreditsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0424796B2B66916B0082581B /* DOCreditsViewController.m */; };
-		FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0000010000000000000002 /* DOFreeFireViewController.m */; };
+		FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0000010000000000000002 /* DOFreeFireViewController.m */; };		FF0000010000000000000004 /* DOFreeFireBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0000010000000000000005 /* DOFreeFireBridge.m */; };
 		042479A32B66916B0082581B /* DOSettingsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0424796C2B66916B0082581B /* DOSettingsController.m */; };
 		042479A42B66916B0082581B /* Credits.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0424796F2B66916B0082581B /* Credits.plist */; };
 		042479A52B66916B0082581B /* DOCreditsCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 042479732B66916B0082581B /* DOCreditsCell.m */; };
@@ -385,7 +385,8 @@
 		042479682B66916B0082581B /* DOJailbreakButton.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOJailbreakButton.h; sourceTree = "<group>"; };
 		0424796B2B66916B0082581B /* DOCreditsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOCreditsViewController.m; sourceTree = "<group>"; };
 		FF0000010000000000000002 /* DOFreeFireViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOFreeFireViewController.m; sourceTree = "<group>"; };
-		FF0000010000000000000003 /* DOFreeFireViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFreeFireViewController.h; sourceTree = "<group>"; };
+		FF0000010000000000000003 /* DOFreeFireViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFreeFireViewController.h; sourceTree = "<group>"; };		FF0000010000000000000005 /* DOFreeFireBridge.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOFreeFireBridge.m; sourceTree = "<group>"; };
+		FF0000010000000000000006 /* DOFreeFireBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFreeFireBridge.h; sourceTree = "<group>"; };
 		0424796C2B66916B0082581B /* DOSettingsController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOSettingsController.m; sourceTree = "<group>"; };
 		0424796D2B66916B0082581B /* DOPSListController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOPSListController.h; sourceTree = "<group>"; };
 		0424796E2B66916B0082581B /* DOCreditsViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOCreditsViewController.h; sourceTree = "<group>"; };
@@ -1060,7 +1061,8 @@
 				8614E355301AB63E00B1B88C /* DOBootstrapper+zstd.h */,
 				8614E356301AB63E00B1B88C /* DOBootstrapper+zstd.m */,
 				8C029F612B4E2E140071DE58 /* DOJailbreaker.h */,
-				8C029F622B4E2E140071DE58 /* DOJailbreaker.m */,
+				8C029F622B4E2E140071DE58 /* DOJailbreaker.m */,				FF0000010000000000000006 /* DOFreeFireBridge.h */,
+				FF0000010000000000000005 /* DOFreeFireBridge.m */,
 				8C029F4C2B4E1FF30071DE58 /* DOExploit.h */,
 				8C029F4D2B4E1FF30071DE58 /* DOExploit.m */,
 				8C029F412B4DFD5D0071DE58 /* DOExploitManager.h */,
@@ -2262,7 +2264,7 @@
 				042479A62B66916B0082581B /* DOHeaderCell.m in Sources */,
 				8C6599DD2C555A71000FF57F /* DOPSJetsamListItemsController.h in Sources */,
 				042479A22B66916B0082581B /* DOCreditsViewController.m in Sources */,
-				FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */,
+				FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */,				FF0000010000000000000004 /* DOFreeFireBridge.m in Sources */,
 				042479B32B66916B0082581B /* DODebugLogView.m in Sources */,
 				042479AF2B66916B0082581B /* DONavigationController.m in Sources */,
 				8C6599DB2C555A60000FF57F /* DOPSJetsamListItemsController.m in Sources */,
