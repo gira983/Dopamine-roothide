@@ -1006,7 +1006,7 @@ int DOKRWHelperMain(const char *socketPath)
     // KRW/attach stack never does. When no bypass is available for this OS we
     // degrade to KRW-only instead of failing: this is what lifts the A14+ cap
     // from 17.3.1 to 26.0.1 (lara/darksword-kexploit-fun work the same way).
-    _krwOnlyMode = [[DOPreferenceManager sharedManager] boolPreferenceValueForKey:@"FFKRWKRWOnlyMode"];
+    _krwOnlyMode = [[DOPreferenceManager sharedManager] boolPreferenceValueForKey:@"FFKRWKRWOnlyMode" fallback:NO];
     if (!pacBypass && [DOEnvironmentManager sharedManager].isPACBypassRequired) {
         _krwOnlyMode = YES;
         DOKRWLog(@"exploit: no PAC bypass for this OS, continuing KRW-only (kcall unavailable)");
