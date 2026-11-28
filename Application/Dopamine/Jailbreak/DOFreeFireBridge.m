@@ -54,8 +54,36 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
         _attachedPid = 0;
         _unityBase = 0;
         _taskPort = MACH_PORT_NULL;
+        _espEnabled = NO;
+        _espShowBoxes = YES;
+        _espShowLines = YES;
+        _espShowHealth = YES;
+        _espShowNames = YES;
+        _espShowDistance = YES;
+        _espShowPlayerCount = YES;
+        _espShowBones = NO;
+        _aimEnabled = NO;
+        _aimFovRadius = 120.0f;
+        _aimDrawFov = YES;
     }
     return self;
+}
+
+- (NSDictionary *)functionState
+{
+    return @{
+        @"espEnabled" : @(self.espEnabled),
+        @"espShowBoxes" : @(self.espShowBoxes),
+        @"espShowLines" : @(self.espShowLines),
+        @"espShowHealth" : @(self.espShowHealth),
+        @"espShowNames" : @(self.espShowNames),
+        @"espShowDistance" : @(self.espShowDistance),
+        @"espShowPlayerCount" : @(self.espShowPlayerCount),
+        @"espShowBones" : @(self.espShowBones),
+        @"aimEnabled" : @(self.aimEnabled),
+        @"aimFovRadius" : @(self.aimFovRadius),
+        @"aimDrawFov" : @(self.aimDrawFov),
+    };
 }
 
 - (NSString *)statusText
@@ -198,11 +226,22 @@ static const uint64_t kImageRegionHigh = 0x1600000000ULL;
     }
     DOKRWLog(@"ff: found FreeFire pid=%d", pid);
 
-    // Zero the target's extmod counters first so kernel task surgery does not
-    // accumulate on the game side, then take the real task port. Finally zero
-    // our own counters, which task_for_pid bumps on the caller.
     BOOL zeroed = [krw zeroExtmodStatisticsForPid:pid];
     DOKRWLog(@"ff: extmod zero target=%@", zeroed ? @"yes" : @"no");
+
+    // Data-only AMFI sidestep (same mechanism Dopamine's full jailbreak uses
+    // before taking a task port): mark the game CS_DEBUGGED so task_for_pid
+    // is allowed without get-task-allow. proc structs are kernel DATA, so
+    // this works from the KRW-only stack without a PPL bypass.
+    uint64_t ffProc = proc_find(pid);
+    if (ffProc) {
+        uint32_t oldFlags = proc_getcsflags(ffProc);
+        proc_csflags_set(ffProc, oldFlags | 0x10000000u /* CS_DEBUGGED */ | 0x4u /* CS_GET_TASK_ALLOW */);
+        DOKRWLog(@"ff: csflags pid=%d 0x%x -> 0x%x", pid, oldFlags,
+                 proc_getcsflags(ffProc));
+    } else {
+        DOKRWLog(@"ff: proc_find(%d) failed, trying task_for_pid anyway", pid);
+    }
 
     mach_port_t port = MACH_PORT_NULL;
     kern_return_t kr = task_for_pid(mach_task_self(), pid, &port);

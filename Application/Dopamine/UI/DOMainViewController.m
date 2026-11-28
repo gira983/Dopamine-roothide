@@ -14,6 +14,7 @@
 #import "DOUpdateViewController.h"
 #import "DOLogCrashViewController.h"
 #import "DOFreeFireBridge.h"
+#import "DOFreeFireViewController.h"
 #import <pthread.h>
 #import <sys/sysctl.h>
 #import <stdio.h>
@@ -28,12 +29,6 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 #define PROC_ALL_PIDS 1
 #endif
 
-@interface DOFreeFireSwitchRow : NSObject
-+ (UIView *)rowWithOwner:(DOMainViewController *)owner;
-+ (void)updateOwnerStatus:(DOMainViewController *)owner;
-+ (void)restoreOwner:(DOMainViewController *)owner;
-@end
-
 @interface DOMainViewController ()
 
 @property DOJailbreakButton *jailbreakBtn;
@@ -46,9 +41,6 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 @property(nonatomic) BOOL hideHomeIndicator;
 
 - (void)finishKernelRWUI:(BOOL)success;
-- (void)installFreeFireSwitch;
-- (void)freeFireStateChanged;
-- (void)freeFireSwitchChanged:(UISwitch *)sender;
 
 @end
 
@@ -117,6 +109,29 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
     DOActionMenuView *actionView = [[DOActionMenuView alloc] initWithActions:@[
         [UIAction actionWithTitle:DOLocalizedString(@"Menu_Settings_Title") image:[UIImage systemImageNamed:@"gearshape" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"settings" handler:^(__kindof UIAction * _Nonnull action) {
             [self.navigationController pushViewController:[[DOSettingsController alloc] init] animated:YES];
+        }],
+
+        [UIAction actionWithTitle:DOLocalizedString(@"Menu_FreeFire_Title") image:[UIImage systemImageNamed:@"gamecontroller" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"freefire" handler:^(__kindof UIAction * _Nonnull action) {
+            DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
+            if (![bridge isFreeFireRunning]) {
+                UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"FreeFire" message:DOLocalizedString(@"FreeFire_Launch_First") preferredStyle:UIAlertControllerStyleAlert];
+                [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                [self presentViewController:alert animated:YES completion:nil];
+                return;
+            }
+            dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+                NSError *attachError = nil;
+                [bridge attachWithError:&attachError];
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (attachError) {
+                        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"FreeFire" message:attachError.localizedDescription preferredStyle:UIAlertControllerStyleAlert];
+                        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+                        [self presentViewController:alert animated:YES completion:nil];
+                        return;
+                    }
+                    [self.navigationController pushViewController:[[DOFreeFireViewController alloc] init] animated:YES];
+                });
+            });
         }],
 
         [UIAction actionWithTitle:DOLocalizedString(@"Menu_Credits_Title") image:[UIImage systemImageNamed:@"info.circle" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"credits" handler:^(__kindof UIAction * _Nonnull action) {
@@ -203,8 +218,6 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
     if (restored || [DOJailbreaker sharedInstance].kernelRWReady) {
         DOKRWLog(@"UI: kernel R/W present");
         self.jailbreakBtn.hidden = YES;
-        [self installFreeFireSwitch];
-        [DOFreeFireSwitchRow restoreOwner:self];
     } else {
         // A new process has no live primitives even if a previous run set the
         // boot flag; always allow a fresh attempt instead of blocking on reboot.
@@ -263,10 +276,6 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
         [self.headerView setTransform:CGAffineTransformIdentity];
     }];
     self.hideHomeIndicator = NO;
-    if (success && [DOJailbreaker sharedInstance].kernelRWReady) {
-        [self installFreeFireSwitch];
-        [DOFreeFireSwitchRow restoreOwner:self];
-    }
     DOKRWLog(@"UI: finish success=%d jailbreakHidden=%d jailbreakFrame=%@ stackHidden=%d stackAlpha=%.2f menuAlpha=%.2f",
              success, self.jailbreakBtn.hidden, NSStringFromCGRect(self.jailbreakBtn.frame),
              self.headerView.superview.hidden, self.headerView.superview.alpha, self.actionView.alpha);
@@ -378,155 +387,3 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
 @end
 
-#pragma mark - FreeFire switch
-
-#define DOFREEFIRE_ROW_TAG 0xD00F
-
-@implementation DOMainViewController (FreeFireSwitch)
-
-- (void)installFreeFireSwitch
-{
-    for (UIView *existing in self.stackView.arrangedSubviews) {
-        if (existing.tag == DOFREEFIRE_ROW_TAG) return;
-    }
-    UIView *row = [DOFreeFireSwitchRow rowWithOwner:self];
-    row.tag = DOFREEFIRE_ROW_TAG;
-    [self.stackView addArrangedSubview:row];
-    [NSLayoutConstraint activateConstraints:@[
-        [row.leadingAnchor constraintEqualToAnchor:self.stackView.leadingAnchor],
-        [row.trailingAnchor constraintEqualToAnchor:self.stackView.trailingAnchor],
-    ]];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(freeFireStateChanged) name:DOFreeFireBridgeAttachDidChangeNotification object:nil];
-}
-
-- (void)freeFireStateChanged
-{
-    [DOFreeFireSwitchRow updateOwnerStatus:self];
-}
-
-- (void)freeFireSwitchChanged:(UISwitch *)sender
-{
-    BOOL on = sender.isOn;
-    if (![DOJailbreaker sharedInstance].kernelRWReady) {
-        sender.on = NO;
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Kernel R/W required" message:@"Get kernel R/W first, then enable the FreeFire switch." preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
-        return;
-    }
-    [[NSUserDefaults standardUserDefaults] setBool:on forKey:@"DOKRWFreeFireAttach"];
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSError *error = nil;
-        if (on) {
-            [[DOFreeFireBridge sharedInstance] attachWithError:&error];
-            if (error) DOKRWLog(@"FreeFire: attach failed: %@", error.localizedDescription);
-        } else {
-            [[DOFreeFireBridge sharedInstance] detach];
-        }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [DOFreeFireSwitchRow updateOwnerStatus:self];
-        });
-    });
-}
-
-@end
-
-@implementation DOFreeFireSwitchRow
-
-+ (UISwitch *)switchIn:(UIView *)row
-{
-    for (UIView *sub in row.subviews) {
-        if ([sub isKindOfClass:[UISwitch class]]) return (UISwitch *)sub;
-    }
-    return nil;
-}
-
-+ (UILabel *)detailIn:(UIView *)row
-{
-    for (UIView *sub in row.subviews) {
-        if ([sub isKindOfClass:[UILabel class]] && sub.tag == 0xD00D) return (UILabel *)sub;
-    }
-    return nil;
-}
-
-+ (UIView *)rowWithOwner:(DOMainViewController *)owner
-{
-    UIView *row = [[UIView alloc] init];
-    row.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UILabel *title = [[UILabel alloc] init];
-    title.text = @"FreeFire";
-    title.font = [UIFont boldSystemFontOfSize:16];
-    title.translatesAutoresizingMaskIntoConstraints = NO;
-    [row addSubview:title];
-
-    UILabel *detail = [[UILabel alloc] init];
-    detail.tag = 0xD00D;
-    detail.font = [UIFont systemFontOfSize:12];
-    detail.textColor = [UIColor secondaryLabelColor];
-    detail.translatesAutoresizingMaskIntoConstraints = NO;
-    [row addSubview:detail];
-
-    UISwitch *sw = [[UISwitch alloc] init];
-    sw.on = [[NSUserDefaults standardUserDefaults] boolForKey:@"DOKRWFreeFireAttach"];
-    sw.translatesAutoresizingMaskIntoConstraints = NO;
-    [sw addTarget:owner action:@selector(freeFireSwitchChanged:) forControlEvents:UIControlEventValueChanged];
-    [row addSubview:sw];
-
-    [NSLayoutConstraint activateConstraints:@[
-        [title.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:5],
-        [title.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [detail.leadingAnchor constraintEqualToAnchor:row.leadingAnchor constant:5],
-        [detail.topAnchor constraintEqualToAnchor:title.bottomAnchor constant:2],
-        [sw.trailingAnchor constraintEqualToAnchor:row.trailingAnchor],
-        [sw.centerYAnchor constraintEqualToAnchor:row.centerYAnchor],
-        [row.heightAnchor constraintEqualToConstant:48],
-    ]];
-
-    return row;
-}
-
-+ (void)updateOwnerStatus:(DOMainViewController *)owner
-{
-    DOJailbreaker *krw = [DOJailbreaker sharedInstance];
-    DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
-    NSString *detailText = nil;
-    if (!krw.kernelRWReady) {
-        detailText = @"Get Kernel R/W first";
-    } else if (bridge.attached) {
-        detailText = [NSString stringWithFormat:@"pid %d · UnityFramework 0x%llx",
-                      bridge.attachedPid, bridge.unityBase];
-    } else {
-        detailText = @"Not attached";
-    }
-    for (UIWindowScene *scene in UIApplication.sharedApplication.connectedScenes) {
-        for (UIViewController *vc in scene.windows.firstObject.rootViewController.navigationController.viewControllers) {
-            if (![vc isKindOfClass:[DOMainViewController class]]) continue;
-            DOMainViewController *main = (DOMainViewController *)vc;
-            for (UIView *row in main.stackView.arrangedSubviews) {
-                if (row.tag != DOFREEFIRE_ROW_TAG) continue;
-                for (UIView *sub in row.subviews) {
-                    if ([sub isKindOfClass:[UISwitch class]]) {
-                        UISwitch *sw = (UISwitch *)sub;
-                        if (sw.isOn != bridge.attached) [sw setOn:bridge.attached animated:YES];
-                    }
-                    if ([sub isKindOfClass:[UILabel class]] && sub.tag == 0xD00D) {
-                        ((UILabel *)sub).text = detailText;
-                    }
-                }
-            }
-        }
-    }
-}
-
-+ (void)restoreOwner:(DOMainViewController *)owner
-{
-    BOOL want = [[NSUserDefaults standardUserDefaults] boolForKey:@"DOKRWFreeFireAttach"];
-    if (want && [DOJailbreaker sharedInstance].kernelRWReady) {
-        dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-            [[DOFreeFireBridge sharedInstance] attachWithError:nil];
-        });
-    }
-}
-
-@end
