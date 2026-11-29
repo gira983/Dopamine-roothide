@@ -760,6 +760,12 @@ int DOKRWHelperMain(const char *socketPath)
             g_ctx.kernel_slide = kernel_slide;
             gSystemInfo.kernelConstant.base = kernel_base;
             gSystemInfo.kernelConstant.slide = kernel_slide;
+            // The exploit path builds this after exploitation; recovery used to skip
+            // it, so every physrw consumer ran on uninitialised state after a relaunch.
+            NSError *physError = [self buildPhysRWPrimitive];
+            if (physError) {
+                DOKRWLog(@"obtainKernelRW: physrw after recovery failed: %@", physError.localizedDescription);
+            }
             _kernelRWReady = YES;
             DOKRWLog(@"obtainKernelRW: recovered from stash (%@)", persist_status_summary());
             return nil;
@@ -1207,11 +1213,34 @@ int DOKRWHelperMain(const char *socketPath)
 
 #pragma mark - Task / extmod helpers
 
+// proc_task() on iOS 16+ is proc + sizeof(proc), so a struct size that is even one
+// pointer short makes every task-relative write land inside the proc object. On
+// 20G75 the panic was a 32-byte write at proc+0xD50 in the proc_task zone, whose
+// objects are 0xD58 long: exactly that failure shape. The task's vm_map is a kernel
+// pointer, so it is a cheap way to tell a real task from a shifted one.
+- (BOOL)validateTaskPointer:(uint64_t)task forProc:(uint64_t)proc
+{
+    if (!task || !proc || task <= proc) return NO;
+    uint32_t mapOffset = koffsetof(task, map);
+    if (mapOffset == 0) return YES; // nothing to check against on this build
+    uint64_t map = kread64(task + mapOffset);
+    if (map < 0xffff000000000000ULL || (map & 0x7) != 0) {
+        DOKRWLog(@"task: proc_task(proc=0x%llx) = 0x%llx looks shifted (map=0x%llx, sizeof(proc)=0x%x)",
+                 proc, task, map, ksizeof(proc));
+        return NO;
+    }
+    return YES;
+}
+
 - (uint64_t)kernelTaskForPid:(pid_t)pid
 {
     uint64_t proc = proc_find(pid);
     if (!proc) return 0;
     uint64_t task = proc_task(proc);
+    if (![self validateTaskPointer:task forProc:proc]) {
+        proc_rele(proc);
+        return 0;
+    }
     proc_rele(proc);
     return task;
 }
