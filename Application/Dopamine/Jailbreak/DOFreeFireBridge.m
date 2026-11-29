@@ -144,6 +144,23 @@ static const char *kUnityFrameworkName = "UnityFramework";
 // pmap -> ttep, then vreadbuf walks the target page tables and reads the
 // physical page via the physrw primitive. No task port is ever created.
 
+- (void)dumpWordsAt:(uint64_t)addr count:(int)count label:(NSString *)label
+{
+    if (addr < 0xffff000000000000ULL) {
+        DOKRWLog(@"ff: dump %@ skipped (addr=0x%llx)", label, addr);
+        return;
+    }
+    for (int base = 0; base < count; base += 4) {
+        uint64_t w[4] = {0, 0, 0, 0};
+        if (kreadbuf(addr + base * 8, w, sizeof(w)) != 0) {
+            DOKRWLog(@"ff: dump %@ +0x%x read failed", label, base * 8);
+            return;
+        }
+        DOKRWLog(@"ff: dump %@ +0x%02x: %016llx %016llx %016llx %016llx",
+                 label, base * 8, w[0], w[1], w[2], w[3]);
+    }
+}
+
 - (uint64_t)targetTtep
 {
     if (!self.targetProc) return 0;
@@ -160,6 +177,15 @@ static const char *kUnityFrameworkName = "UnityFramework";
     if (map < 0xffff000000000000ULL || pmap < 0xffff000000000000ULL || ttep < 0xffff000000000000ULL) {
         DOKRWLog(@"ff: ttep chain failed task=0x%llx mapOff=0x%x map=0x%llx pmapOff=0x%x pmap=0x%llx ttepOff=0x%x ttep=0x%llx",
                  task, mapOff, map, pmapOff, pmap, ttepOff, ttep);
+        [self dumpWordsAt:task count:24 label:@"task"];
+        [self dumpWordsAt:map count:32 label:@"map"];
+        [self dumpWordsAt:pmap count:32 label:@"pmap"];
+        uint64_t selfTask = proc_task(proc_find(getpid()));
+        uint64_t selfMap = selfTask ? kread_ptr(selfTask + mapOff) : 0;
+        uint64_t selfPmap = selfMap ? kread_ptr(selfMap + pmapOff) : 0;
+        DOKRWLog(@"ff: self task=0x%llx map=0x%llx pmap=0x%llx ttep=0x%llx",
+                 selfTask, selfMap, selfPmap, selfPmap ? kread_ptr(selfPmap + ttepOff) : 0);
+        [self dumpWordsAt:selfPmap count:32 label:@"selfpmap"];
         return 0;
     }
     return ttep;
