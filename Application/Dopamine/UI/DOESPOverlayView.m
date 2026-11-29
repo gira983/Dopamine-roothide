@@ -7,6 +7,7 @@
 //
 
 #import "DOESPOverlayView.h"
+#import <objc/runtime.h>
 #import "DOFFGameEngine.h"
 #import "DOFreeFireBridge.h"
 
