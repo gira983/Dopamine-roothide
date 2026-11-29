@@ -339,6 +339,9 @@ static NSString *readNickname(DOFreeFireBridge *b, uint64_t player)
 @property (nonatomic, assign) FVec3 cameraPos;
 @end
 
+@implementation DOFFPlayerInfo
+@end
+
 @implementation DOFFGameEngine
 {
     float _vm[16];
