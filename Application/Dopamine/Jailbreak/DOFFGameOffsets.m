@@ -1,5 +1,6 @@
 #import "DOFFGameOffsets.h"
 #import "DOFFOffsetMax.h"
+#import "DOFreeFireBridge.h"
 
 #include <string.h>
 
