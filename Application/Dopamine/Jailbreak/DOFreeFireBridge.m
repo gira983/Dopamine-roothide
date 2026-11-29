@@ -149,14 +149,19 @@ static const char *kUnityFrameworkName = "UnityFramework";
     if (!self.targetProc) return 0;
     uint64_t task = proc_task(self.targetProc);
     if (!task) return 0;
-    uint64_t map = kread_ptr(task + koffsetof(task, map));
+    uint32_t mapOff = koffsetof(task, map);
+    uint32_t pmapOff = koffsetof(vm_map, pmap);
+    uint32_t ttepOff = koffsetof(pmap, ttep);
+    uint64_t map = kread_ptr(task + mapOff);
+    uint64_t pmap = map ? kread_ptr(map + pmapOff) : 0;
+    uint64_t ttep = pmap ? kread_ptr(pmap + ttepOff) : 0;
     // A real vm_map is a kernel heap pointer; anything else means the chain broke
     // (wrong struct size, wrong offset) and every following read would be garbage.
-    if (map < 0xffff000000000000ULL) return 0;
-    uint64_t pmap = kread_ptr(map + koffsetof(vm_map, pmap));
-    if (pmap < 0xffff000000000000ULL) return 0;
-    uint64_t ttep = kread64(pmap + koffsetof(pmap, ttep));
-    if (ttep < 0xffff000000000000ULL) return 0;
+    if (map < 0xffff000000000000ULL || pmap < 0xffff000000000000ULL || ttep < 0xffff000000000000ULL) {
+        DOKRWLog(@"ff: ttep chain failed task=0x%llx mapOff=0x%x map=0x%llx pmapOff=0x%x pmap=0x%llx ttepOff=0x%x ttep=0x%llx",
+                 task, mapOff, map, pmapOff, pmap, ttepOff, ttep);
+        return 0;
+    }
     return ttep;
 }
 
