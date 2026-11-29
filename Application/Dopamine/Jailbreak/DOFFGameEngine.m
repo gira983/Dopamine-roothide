@@ -333,13 +333,16 @@ static NSString *readNickname(DOFreeFireBridge *b, uint64_t player)
 @property (nonatomic, strong) DOFFPlayerInfo *snapshotTarget;
 @property (nonatomic, copy) NSString *snapshotStatus;
 @property (nonatomic, assign) BOOL snapshotInMatch;
-@property (nonatomic, assign) float viewMatrix[16];
+@property (nonatomic, readonly) float *viewMatrix;
 @property (nonatomic, assign) BOOL hasViewMatrix;
 @property (nonatomic, assign) uint64_t localPlayer;
 @property (nonatomic, assign) FVec3 cameraPos;
 @end
 
 @implementation DOFFGameEngine
+{
+    float _vm[16];
+}
 
 + (instancetype)sharedInstance
 {
@@ -354,6 +357,7 @@ static NSString *readNickname(DOFreeFireBridge *b, uint64_t player)
     self = [super init];
     if (self) {
         _snapshot = [NSMutableArray array];
+        _viewMatrix = _vm;
         _snapshotStatus = @"idle";
         _speedMultiplier = 1.0f;
     }
