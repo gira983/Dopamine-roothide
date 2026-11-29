@@ -12,7 +12,7 @@ static NSString *const kGameIdFFMax = @"ffmax";
 // TypeInfo (script.json, 1.134.1): GameFacade 0xBB4D150, IILKFCMKIBG(AimAssist) 0xBB4E780, GameVarDef 0xBB4D1F8
 // NOTE: field offsets often stay same across hotfixes; TypeInfo almost always moves.
 static const GameOffsets kOffsetsFF = {
-    .GameFacadeTypeInfo = 0xBB4D150, // 1.134.1: COW.GameFacade_TypeInfo (script.json)
+    .GameFacadeTypeInfo = 0xBB46A50, // 1.132.1: DSGames:FF_GAMEFACADE_CLASS (user-verified)
     .TypeInfoStatics = 0xB8,
     .CurrentGame = 0x0,
     .CurrentMatchGame = 0x8,

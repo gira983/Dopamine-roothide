@@ -770,15 +770,16 @@ int DOKRWHelperMain(const char *socketPath)
             // to stop at kread/kwrite, which left arm_tt_level zeroed, vtophys and
             // phystokv NULL and physrw unbuilt, so every ffRead/ffWrite walked page
             // tables with zeroed descriptors and wrote through a garbage address.
+            // Translation only. physrw must NOT be rebuilt here: its PTE handoff
+            // sets up an ASID mapping for the old process, and a rebuilt one faulted
+            // in the kernel static region on the next launch. Without physrw the
+            // primitives fall back to phystokv + the socket kread/kwrite, which is
+            // the kernel direct map and needs nothing from the dead process.
             jbinfo_initialize_boot_constants();
             libjailbreak_translation_init();
             libjailbreak_IOSurface_primitives_init();
-            NSError *physError = [self buildPhysRWPrimitive];
-            if (physError) {
-                DOKRWLog(@"obtainKernelRW: physrw after recovery failed: %@", physError.localizedDescription);
-            }
             _kernelRWReady = YES;
-            DOKRWLog(@"obtainKernelRW: recovered from launchd (translation+physrw rebuilt)");
+            DOKRWLog(@"obtainKernelRW: recovered from launchd (translation only, direct-map physrw)");
             return nil;
         }
     }
@@ -1223,7 +1224,7 @@ int DOKRWHelperMain(const char *socketPath)
     if (!task || !proc || task <= proc) return NO;
     uint32_t mapOffset = koffsetof(task, map);
     if (mapOffset == 0) return YES;
-    uint64_t map = kread64(task + mapOffset);
+    uint64_t map = kread_ptr(task + mapOffset);
     if (map < 0xffff000000000000ULL || (map & 0x7) != 0) {
         DOKRWLog(@"task: proc_task(proc=0x%llx) = 0x%llx rejected (map=0x%llx sizeof(proc)=0x%x)",
                  proc, task, map, ksizeof(proc));
