@@ -693,8 +693,8 @@
 		8CF3E85B2F72D50200931CA8 /* DarkSword.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DarkSword.m; sourceTree = "<group>"; };
 		8CF3E85E2F72D51200931CA8 /* DarkSword.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DarkSword.h; sourceTree = "<group>"; };
 		C075B0CB2B8F2BCE009A26BB /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
-		FF000011000000000000001 /* DOFFGameOffsets.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOFFGameOffsets.h; sourceTree = "<group>"; };
-		FF000011000000000000002 /* DOFFGameOffsets.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFGameOffsets.m; sourceTree = "<group>"; };
+		FF000011000000000000001 /* DOFFGameOffsets.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFGameOffsets.h; sourceTree = "<group>"; };
+		FF000011000000000000002 /* DOFFGameOffsets.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOFFGameOffsets.m; sourceTree = "<group>"; };
 		FF000011000000000000003 /* DOFFOffsetMax.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFOffsetMax.h; sourceTree = "<group>"; };
 		FF000011000000000000004 /* DOFFGameEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFGameEngine.h; sourceTree = "<group>"; };
 		FF000011000000000000005 /* DOFFGameEngine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOFFGameEngine.m; sourceTree = "<group>"; };
