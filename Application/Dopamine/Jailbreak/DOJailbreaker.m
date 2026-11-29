@@ -1213,11 +1213,36 @@ int DOKRWHelperMain(const char *socketPath)
 
 #pragma mark - Task / extmod helpers
 
+// proc_task() is proc + sizeof(proc) on iOS 16+, or a pointer read from the proc
+// when koffsetof(proc, task) is non-zero. Either way a wrong offset makes every
+// task-relative write land inside kernel memory: on 20G75 a 32-byte chunk (the
+// ClearSword write unit) hit proc+0xD50 in the proc_task zone, whose objects are
+// 0xD58 long. A real task has a kernel vm_map pointer, so check before writing.
+- (BOOL)validateTaskPointer:(uint64_t)task forProc:(uint64_t)proc
+{
+    if (!task || !proc || task <= proc) return NO;
+    uint32_t mapOffset = koffsetof(task, map);
+    if (mapOffset == 0) return YES;
+    uint64_t map = kread64(task + mapOffset);
+    if (map < 0xffff000000000000ULL || (map & 0x7) != 0) {
+        DOKRWLog(@"task: proc_task(proc=0x%llx) = 0x%llx rejected (map=0x%llx sizeof(proc)=0x%x)",
+                 proc, task, map, ksizeof(proc));
+        return NO;
+    }
+    return YES;
+}
+
 - (uint64_t)kernelTaskForPid:(pid_t)pid
 {
     uint64_t proc = proc_find(pid);
     if (!proc) return 0;
     uint64_t task = proc_task(proc);
+    if (![self validateTaskPointer:task forProc:proc]) {
+        proc_rele(proc);
+        return 0;
+    }
+    DOKRWLog(@"extmod: pid=%d proc=0x%llx task=0x%llx delta=0x%llx sizeof(proc)=0x%x",
+             pid, proc, task, task - proc, ksizeof(proc));
     proc_rele(proc);
     return task;
 }
