@@ -35,6 +35,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     NSArray<NSString *> *_espKeys;
     NSArray<NSString *> *_aimKeys;
     NSArray<NSString *> *_speedKeys;
+    NSArray<NSString *> *_offsetKeys;
 }
 
 - (void)viewDidLoad
