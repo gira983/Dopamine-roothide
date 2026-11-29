@@ -9,14 +9,18 @@
 //
 
 #import "DOFreeFireViewController.h"
+#import "DOESPOverlayView.h"
 #import "../Jailbreak/DOFreeFireBridge.h"
 #import "../Jailbreak/DOJailbreaker.h"
+#import "../Jailbreak/DOFFGameEngine.h"
+#import "../Jailbreak/DOFFGameOffsets.h"
 
 typedef NS_ENUM(NSInteger, DOFreeFireTab) {
     DOFreeFireTabStatus = 0,
     DOFreeFireTabESP,
     DOFreeFireTabAim,
     DOFreeFireTabSpeed,
+    DOFreeFireTabOffsets,
 };
 
 static NSString * const kCellID = @"DOFreeFireCell";
@@ -39,7 +43,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     self.title = @"FreeFire";
     self.view.backgroundColor = [UIColor systemBackgroundColor];
 
-    _tabs = [[UISegmentedControl alloc] initWithItems:@[@"Status", @"ESP", @"Aim", @"Speed"]];
+    _tabs = [[UISegmentedControl alloc] initWithItems:@[@"Status", @"ESP", @"Aim", @"Speed", @"Offsets"]];
     _tabs.selectedSegmentIndex = DOFreeFireTabESP;
     _tabs.translatesAutoresizingMaskIntoConstraints = NO;
     [_tabs addTarget:self action:@selector(tabChanged:) forControlEvents:UIControlEventValueChanged];
@@ -70,8 +74,20 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
                  @"espShowNames", @"espShowDistance", @"espShowPlayerCount", @"espShowBones"];
     _aimKeys = @[@"aimEnabled", @"silentAim", @"aimShowFov", @"aimFov", @"aimSpeed",
                  @"aimTrigger", @"aimIgnoreBot", @"aimIgnoreKnock", @"aimCheckVisible", @"aimLine"];
-    _speedKeys = @[@"speedEnabled"];
+    _speedKeys = @[@"speedEnabled", @"speedMultiplier"];
+    _offsetKeys = @[@"oGameFacade", @"oMatch", @"oMatchLocalPlayer", @"oHeadNode",
+                    @"oHipNode", @"oNickname", @"oIsDead", @"oAimRotation",
+                    @"oRunSpeedUpScale", @"oViewMatrixOff", @"oProjMatrixOff",
+                    @"oMatchPlayerDict", @"oDictEntries", @"oDictCount",
+                    @"oDataPool", @"oPlayerID", @"oUserID", @"oIsClientBot",
+                    @"oCameraControllerManager", @"oMainCamera", @"oCameraInner"];
 
+    if ([DOFreeFireBridge sharedInstance].isAttached) {
+        [[DOFFGameEngine sharedInstance] start];
+        if ([DOFreeFireBridge sharedInstance].espEnabled) {
+            [[DOESPOverlayView sharedOverlay] show];
+        }
+    }
     [self startWatching];
 }
 
@@ -104,6 +120,8 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     pid_t pid = [bridge findFreeFirePid];
     if (bridge.attached && pid <= 0) {
         DOKRWLog(@"ff: process died, detaching");
+        [[DOFFGameEngine sharedInstance] stop];
+        [[DOESPOverlayView sharedOverlay] hide];
         [bridge detach];
     }
     [self refreshVisibleStatusCells];
@@ -136,7 +154,11 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     if (!key || [key isEqualToString:@"aimFov"] || [key isEqualToString:@"aimSpeed"]) return;
 
     BOOL on = sw.isOn;
-    if ([key isEqualToString:@"espEnabled"]) bridge.espEnabled = on;
+    if ([key isEqualToString:@"espEnabled"]) {
+        bridge.espEnabled = on;
+        if (on) [[DOESPOverlayView sharedOverlay] show];
+        else [[DOESPOverlayView sharedOverlay] hide];
+    }
     else if ([key isEqualToString:@"espShowBoxes"]) bridge.espShowBoxes = on;
     else if ([key isEqualToString:@"espShowLines"]) bridge.espShowLines = on;
     else if ([key isEqualToString:@"espShowHealth"]) bridge.espShowHealth = on;
@@ -152,9 +174,70 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     else if ([key isEqualToString:@"aimIgnoreKnock"]) bridge.aimIgnoreKnock = on;
     else if ([key isEqualToString:@"aimCheckVisible"]) bridge.aimCheckVisible = on;
     else if ([key isEqualToString:@"aimLine"]) bridge.aimLine = on;
-    else if ([key isEqualToString:@"speedEnabled"]) bridge.speedEnabled = on;
+    else if ([key isEqualToString:@"speedEnabled"]) {
+        bridge.speedEnabled = on;
+        if (on) {
+            [[DOFFGameEngine sharedInstance] start];
+        }
+    }
 
     DOKRWLog(@"ff: function %@ -> %@", key, on ? @"on" : @"off");
+}
+
+- (void)speedMulChanged:(UISlider *)slider
+{
+    DOFFGameEngine *engine = [DOFFGameEngine sharedInstance];
+    engine.speedMultiplier = slider.value;
+    NSIndexPath *path = [self indexPathForControl:slider];
+    if (!path) return;
+    UITableViewCell *cell = [_table cellForRowAtIndexPath:path];
+    cell.detailTextLabel.text = [NSString stringWithFormat:@"%.1fx", slider.value];
+    DOKRWLog(@"ff: speedMultiplier -> %.2f", slider.value);
+}
+
+- (NSUInteger)offsetFieldOffsetForKey:(NSString *)key
+{
+    static NSDictionary<NSString *, NSNumber *> *map = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        map = @{
+            @"GameFacadeTypeInfo" : @(@offset_of(GameOffsets, GameFacadeTypeInfo)),
+            @"TypeInfoStatics" : @(@offset_of(GameOffsets, TypeInfoStatics)),
+            @"CurrentGame" : @(@offset_of(GameOffsets, CurrentGame)),
+            @"CurrentMatchGame" : @(@offset_of(GameOffsets, CurrentMatchGame)),
+            @"Match" : @(@offset_of(GameOffsets, Match)),
+            @"MatchLocalPlayer" : @(@offset_of(GameOffsets, MatchLocalPlayer)),
+            @"CameraControllerManager" : @(@offset_of(GameOffsets, CameraControllerManager)),
+            @"MainCamera" : @(@offset_of(GameOffsets, MainCamera)),
+            @"CameraInner" : @(@offset_of(GameOffsets, CameraInner)),
+            @"ViewMatrixOff" : @(@offset_of(GameOffsets, ViewMatrixOff)),
+            @"ProjMatrixOff" : @(@offset_of(GameOffsets, ProjMatrixOff)),
+            @"HeadNode" : @(@offset_of(GameOffsets, HeadNode)),
+            @"HipNode" : @(@offset_of(GameOffsets, HipNode)),
+            @"NeckNode" : @(@offset_of(GameOffsets, NeckNode)),
+            @"PlayerID" : @(@offset_of(GameOffsets, PlayerID)),
+            @"UserID" : @(@offset_of(GameOffsets, UserID)),
+            @"IsClientBot" : @(@offset_of(GameOffsets, IsClientBot)),
+            @"IsDead" : @(@offset_of(GameOffsets, IsDead)),
+            @"DataPool" : @(@offset_of(GameOffsets, DataPool)),
+            @"PlayerAttributes" : @(@offset_of(GameOffsets, PlayerAttributes)),
+            @"RunSpeedUpScale" : @(@offset_of(GameOffsets, RunSpeedUpScale)),
+            @"MatchPlayerDict" : @(@offset_of(GameOffsets, MatchPlayerDict)),
+            @"DictEntries" : @(@offset_of(GameOffsets, DictEntries)),
+            @"DictCount" : @(@offset_of(GameOffsets, DictCount)),
+            @"Nickname" : @(@offset_of(GameOffsets, Nickname)),
+            @"TransformInner" : @(@offset_of(GameOffsets, TransformInner)),
+            @"TransformMatrix" : @(@offset_of(GameOffsets, TransformMatrix)),
+            @"TransformIndex" : @(@offset_of(GameOffsets, TransformIndex)),
+            @"MatrixList" : @(@offset_of(GameOffsets, MatrixList)),
+            @"MatrixIndices" : @(@offset_of(GameOffsets, MatrixIndices)),
+            @"BodyPartTransNode" : @(@offset_of(GameOffsets, BodyPartTransNode)),
+            @"AimRotation" : @(@offset_of(GameOffsets, AimRotation)),
+            @"AimRotationAux" : @(@offset_of(GameOffsets, AimRotationAux)),
+            @"CurrentAimRotation" : @(@offset_of(GameOffsets, CurrentAimRotation)),
+        };
+    });
+    return map[key].unsignedIntegerValue;
 }
 
 - (NSIndexPath *)indexPathForControl:(UIControl *)control
@@ -224,6 +307,28 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
             @"aimCheckVisible" : @"Check visibility",
             @"aimLine" : @"Aim line",
             @"speedEnabled" : @"Speed",
+            @"speedMultiplier" : @"Speed multiplier",
+            @"oGameFacade" : @"GameFacade_TypeInfo",
+            @"oMatch" : @"Match",
+            @"oMatchLocalPlayer" : @"MatchLocalPlayer",
+            @"oHeadNode" : @"HeadNode",
+            @"oHipNode" : @"HipNode",
+            @"oNickname" : @"Nickname",
+            @"oIsDead" : @"IsDead",
+            @"oAimRotation" : @"AimRotation",
+            @"oRunSpeedUpScale" : @"RunSpeedUpScale",
+            @"oViewMatrixOff" : @"ViewMatrixOff",
+            @"oProjMatrixOff" : @"ProjMatrixOff",
+            @"oMatchPlayerDict" : @"MatchPlayerDict",
+            @"oDictEntries" : @"DictEntries",
+            @"oDictCount" : @"DictCount",
+            @"oDataPool" : @"DataPool",
+            @"oPlayerID" : @"PlayerID",
+            @"oUserID" : @"UserID",
+            @"oIsClientBot" : @"IsClientBot",
+            @"oCameraControllerManager" : @"CameraControllerManager",
+            @"oMainCamera" : @"MainCamera",
+            @"oCameraInner" : @"CameraInner",
         };
     });
     static NSDictionary<NSString *, NSString *> *statusTitles = nil;
@@ -257,6 +362,33 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     if ([key isEqualToString:@"aimLine"]) return bridge.aimLine;
     if ([key isEqualToString:@"speedEnabled"]) return bridge.speedEnabled;
     return NO;
+}
+
+- (NSString *)offsetValueForKey:(NSString *)key
+{
+    const GameOffsets *o = GameOffsetsCurrent();
+    if ([key isEqualToString:@"oGameFacade"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->GameFacadeTypeInfo];
+    if ([key isEqualToString:@"oMatch"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->Match];
+    if ([key isEqualToString:@"oMatchLocalPlayer"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->MatchLocalPlayer];
+    if ([key isEqualToString:@"oHeadNode"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->HeadNode];
+    if ([key isEqualToString:@"oHipNode"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->HipNode];
+    if ([key isEqualToString:@"oNickname"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->Nickname];
+    if ([key isEqualToString:@"oIsDead"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->IsDead];
+    if ([key isEqualToString:@"oAimRotation"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->AimRotation];
+    if ([key isEqualToString:@"oRunSpeedUpScale"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->RunSpeedUpScale];
+    if ([key isEqualToString:@"oViewMatrixOff"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->ViewMatrixOff];
+    if ([key isEqualToString:@"oProjMatrixOff"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->ProjMatrixOff];
+    if ([key isEqualToString:@"oMatchPlayerDict"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->MatchPlayerDict];
+    if ([key isEqualToString:@"oDictEntries"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->DictEntries];
+    if ([key isEqualToString:@"oDictCount"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->DictCount];
+    if ([key isEqualToString:@"oDataPool"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->DataPool];
+    if ([key isEqualToString:@"oPlayerID"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->PlayerID];
+    if ([key isEqualToString:@"oUserID"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->UserID];
+    if ([key isEqualToString:@"oIsClientBot"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->IsClientBot];
+    if ([key isEqualToString:@"oCameraControllerManager"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->CameraControllerManager];
+    if ([key isEqualToString:@"oMainCamera"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->MainCamera];
+    if ([key isEqualToString:@"oCameraInner"]) return [NSString stringWithFormat:@"0x%llx", (unsigned long long)o->CameraInner];
+    return @"0x0";
 }
 
 - (NSString *)statusDetailForKey:(NSString *)key
@@ -293,6 +425,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         case DOFreeFireTabESP: return _espKeys;
         case DOFreeFireTabAim: return _aimKeys;
         case DOFreeFireTabSpeed: return _speedKeys;
+        case DOFreeFireTabOffsets: return _offsetKeys;
         default: return @[];
     }
 }
@@ -304,6 +437,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         case DOFreeFireTabESP: return @"ESP";
         case DOFreeFireTabAim: return @"Aim";
         case DOFreeFireTabSpeed: return @"Speed";
+        case DOFreeFireTabOffsets: return @"Offsets (GameOffsetsCurrent)";
         default: return nil;
     }
 }
@@ -329,6 +463,13 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
         return cell;
     }
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabOffsets) {
+        cell.textLabel.text = [self titleForKey:_offsetKeys[indexPath.row]];
+        cell.detailTextLabel.text = [self offsetValueForKey:_offsetKeys[indexPath.row]];
+        cell.accessoryView = nil;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        return cell;
+    }
     cell.detailTextLabel.text = nil;
 
     NSString *key = [self keyForPath:indexPath];
@@ -348,6 +489,29 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         return cell;
     }
 
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabSpeed &&
+        [key isEqualToString:@"speedMultiplier"]) {
+        UISlider *slider = [[UISlider alloc] init];
+        slider.minimumValue = 1.0f;
+        slider.maximumValue = 4.0f;
+        slider.value = [DOFFGameEngine sharedInstance].speedMultiplier;
+        slider.frame = CGRectMake(0, 0, 180, 31);
+        [slider addTarget:self action:@selector(speedMulChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%.1fx", slider.value];
+        cell.accessoryView = slider;
+        return cell;
+    }
+
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabOffsets) {
+        const GameOffsets *o = GameOffsetsCurrent();
+        uint64_t v = *(const uint64_t *)((const char *)o + [self offsetFieldOffsetForKey:key]);
+        cell.textLabel.text = [self titleForKey:key];
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"0x%llx", (unsigned long long)v];
+        cell.accessoryView = nil;
+        cell.selectionStyle = UITableViewCellSelectionStyleNone;
+        return cell;
+    }
+
     if (_tabs.selectedSegmentIndex == DOFreeFireTabAim &&
         [key isEqualToString:@"aimSpeed"]) {
         UISlider *slider = [[UISlider alloc] init];
@@ -357,6 +521,19 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         slider.frame = CGRectMake(0, 0, 180, 31);
         [slider addTarget:self action:@selector(speedSliderChanged:) forControlEvents:UIControlEventValueChanged];
         cell.detailTextLabel.text = [NSString stringWithFormat:@"%.0f", slider.value];
+        cell.accessoryView = slider;
+        return cell;
+    }
+
+    if (_tabs.selectedSegmentIndex == DOFreeFireTabSpeed &&
+        [key isEqualToString:@"speedMultiplier"]) {
+        UISlider *slider = [[UISlider alloc] init];
+        slider.minimumValue = 1.0f;
+        slider.maximumValue = 3.0f;
+        slider.value = [DOFFGameEngine sharedInstance].speedMultiplier;
+        slider.frame = CGRectMake(0, 0, 180, 31);
+        [slider addTarget:self action:@selector(speedMulChanged:) forControlEvents:UIControlEventValueChanged];
+        cell.detailTextLabel.text = [NSString stringWithFormat:@"%.2fx", slider.value];
         cell.accessoryView = slider;
         return cell;
     }

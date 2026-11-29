@@ -15,6 +15,8 @@
 #import "DOLogCrashViewController.h"
 #import "DOFreeFireBridge.h"
 #import "DOFreeFireViewController.h"
+#import "DOFFGameEngine.h"
+#import "DOESPOverlayView.h"
 #import <pthread.h>
 #import <sys/sysctl.h>
 #import <stdio.h>
@@ -113,6 +115,13 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
         [UIAction actionWithTitle:DOLocalizedString(@"Menu_FreeFire_Title") image:[UIImage systemImageNamed:@"gamecontroller" withConfiguration:[DOGlobalAppearance smallIconImageConfiguration]] identifier:@"freefire" handler:^(__kindof UIAction * _Nonnull action) {
             DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
+            if ([bridge isAttached]) {
+                [[DOFFGameEngine sharedInstance] stop];
+                [[DOESPOverlayView sharedOverlay] hide];
+                [bridge detach];
+                DOKRWLog(@"ff: detached via menu, functions off");
+                return;
+            }
             if (![bridge isFreeFireRunning]) {
                 UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"FreeFire" message:DOLocalizedString(@"FreeFire_Launch_First") preferredStyle:UIAlertControllerStyleAlert];
                 [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
@@ -129,6 +138,8 @@ extern int proc_name(int pid, void *buffer, uint32_t buffersize);
                         [self presentViewController:alert animated:YES completion:nil];
                         return;
                     }
+                    [[DOFFGameEngine sharedInstance] start];
+                    [[DOESPOverlayView sharedOverlay] show];
                     [self.navigationController pushViewController:[[DOFreeFireViewController alloc] init] animated:YES];
                 });
             });

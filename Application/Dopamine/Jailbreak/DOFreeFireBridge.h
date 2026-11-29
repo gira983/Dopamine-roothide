@@ -41,6 +41,7 @@ extern NSString * const DOFreeFireBridgeAttachDidChangeNotification;
 @property (nonatomic, readonly) pid_t attachedPid;
 @property (nonatomic, readonly) uint64_t targetProc;
 @property (nonatomic, readonly) uint64_t unityBase;
+@property (nonatomic, readonly) pid_t freeFirePid;
 @property (nonatomic, readonly, copy) NSString *statusText;
 
 // ESP toggles (ported from the DSWUnity ESPDrawPacket flags).

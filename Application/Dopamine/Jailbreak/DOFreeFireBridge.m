@@ -106,6 +106,12 @@ static const char *kUnityFrameworkName = "UnityFramework";
 
 // ------------------------------------------------------------------- pid
 
+- (pid_t)freeFirePid
+{
+    if (self.attachedPid > 0) return self.attachedPid;
+    return [self findFreeFirePid];
+}
+
 - (pid_t)findFreeFirePid
 {
     int size = proc_listpids(PROC_ALL_PIDS, 0, NULL, 0);
@@ -205,6 +211,63 @@ static const char *kUnityFrameworkName = "UnityFramework";
     return NO;
 }
 
+// ---------------------------------------------------------------- dyld images
+// Primary discovery: the task keeps dyld_all_image_infos (all_image_info_addr
+// right in the task struct). It holds every loaded image's Mach-O pointer and
+// install path - exact, no scanning, no task port. The struct address is found
+// by scanning the first 0x800 bytes of the task for a user-space pointer whose
+// target self-validates as dyld_all_image_infos (version + sane infoArray).
+// No fixed task offset is kept: the heuristic is self-validating.
+- (uint64_t)scanForImageViaDyldInfo:(const char *)imageName {
+    if (!self.targetProc) return 0;
+    uint64_t task = proc_task(self.targetProc);
+    if (!task) return 0;
+
+    uint8_t buf[0x800];
+    memset(buf, 0, sizeof(buf));
+    if (kreadbuf(task, buf, sizeof(buf)) != 0) {
+        DOKRWLog(@"ff: dyld scan: task read failed");
+        return 0;
+    }
+
+    for (NSUInteger off = 0x8; off + sizeof(uint64_t) <= sizeof(buf); off += 8) {
+        uint64_t v;
+        memcpy(&v, buf + off, sizeof(v));
+        if (v < 0x100000000ULL || v >= 0x8000000000ULL) continue;
+
+        uint32_t version = 0, count = 0;
+        uint64_t infoArray = 0;
+        if ([self ffRead:v into:&version length:4] != 0) continue;
+        if ([self ffRead:v + 4 into:&count length:4] != 0) continue;
+        if ([self ffRead:v + 8 into:&infoArray length:8] != 0) continue;
+        if (version < 15 || version > 40 || count == 0 || count > 4096 || infoArray < 0x100000000ULL) continue;
+
+        DOKRWLog(@"ff: dyld info @0x%llx (task+0x%lx) version=%u images=%u",
+                 (unsigned long long)v, (unsigned long)off, version, count);
+
+        for (uint32_t i = 0; i < count; i++) {
+            uint64_t entry = infoArray + (uint64_t)i * 0x20;
+            uint64_t imageHeader = 0, filePathPtr = 0;
+            if ([self ffRead:entry into:&imageHeader length:8] != 0) break;
+            if (!imageHeader || imageHeader < 0x100000000ULL) continue;
+            if ([self ffRead:entry + 0x10 into:&filePathPtr length:8] != 0) continue;
+            if (!filePathPtr || filePathPtr < 0x100000000ULL) continue;
+
+            char pathBuf[512] = {0};
+            size_t readLen = sizeof(pathBuf) - 1;
+            if ([self ffRead:filePathPtr into:pathBuf length:readLen] != 0) continue;
+            pathBuf[readLen] = 0;
+            if (strstr(pathBuf, imageName) != NULL) {
+                DOKRWLog(@"ff: dyld image match: %s base=0x%llx (index %u)",
+                         pathBuf, (unsigned long long)imageHeader, i);
+                return imageHeader;
+            }
+        }
+    }
+    DOKRWLog(@"ff: dyld scan: no match for %s", imageName);
+    return 0;
+}
+
 // Walk the target's vm_map from the kernel side (header -> first entry ->
 // next links) and test every executable low-address region start for a
 // Mach-O dylib whose install name matches. No task port, no user-side
@@ -292,7 +355,8 @@ static const char *kUnityFrameworkName = "UnityFramework";
         return *error;
     }
 
-    uint64_t base = [self scanForImageNamed:kUnityFrameworkName];
+    uint64_t base = [self scanForImageViaDyldInfo:kUnityFrameworkName];
+    if (!base) base = [self scanForImageNamed:kUnityFrameworkName];
     if (base == 0) {
         self.targetProc = 0;
         self.attachedPid = 0;

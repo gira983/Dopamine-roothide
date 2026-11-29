@@ -10,6 +10,7 @@
 		AA0000000000000000000001 /* LaraPersistence.m in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000002 /* LaraPersistence.m */; };
 		042479A22B66916B0082581B /* DOCreditsViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0424796B2B66916B0082581B /* DOCreditsViewController.m */; };
 		FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0000010000000000000002 /* DOFreeFireViewController.m */; };		FF0000010000000000000004 /* DOFreeFireBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = FF0000010000000000000005 /* DOFreeFireBridge.m */; };
+		FF0011000000000000000001A /* DOFFGameOffsets.m in Sources */ = {isa = PBXBuildFile; fileRef = FF00110000000000000000011 /* DOFFGameOffsets.m */; };
 		042479A32B66916B0082581B /* DOSettingsController.m in Sources */ = {isa = PBXBuildFile; fileRef = 0424796C2B66916B0082581B /* DOSettingsController.m */; };
 		042479A42B66916B0082581B /* Credits.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0424796F2B66916B0082581B /* Credits.plist */; };
 		042479A52B66916B0082581B /* DOCreditsCell.m in Sources */ = {isa = PBXBuildFile; fileRef = 042479732B66916B0082581B /* DOCreditsCell.m */; };
@@ -248,6 +249,13 @@
 		8CF3E8662F72D57800931CA8 /* DarkSword.m in Sources */ = {isa = PBXBuildFile; fileRef = 8CF3E85B2F72D50200931CA8 /* DarkSword.m */; };
 		8CF3E8672F72DD9400931CA8 /* DarkSword.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8CF3E8582F72D45800931CA8 /* DarkSword.framework */; };
 		8CF3E8682F72DD9400931CA8 /* DarkSword.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 8CF3E8582F72D45800931CA8 /* DarkSword.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		FF000010000000000000001 /* DOFFGameOffsets.h in Sources */ = {isa = PBXBuildFile; fileRef = FF000011000000000000001 /* DOFFGameOffsets.h */; };
+		FF000010000000000000002 /* DOFFGameOffsets.m in Headers */ = {isa = PBXBuildFile; fileRef = FF000011000000000000002 /* DOFFGameOffsets.m */; };
+		FF000010000000000000003 /* DOFFOffsetMax.h in Headers */ = {isa = PBXBuildFile; fileRef = FF000011000000000000003 /* DOFFOffsetMax.h */; };
+		FF000010000000000000004 /* DOFFGameEngine.h in Headers */ = {isa = PBXBuildFile; fileRef = FF000011000000000000004 /* DOFFGameEngine.h */; };
+		FF000010000000000000005 /* DOFFGameEngine.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000011000000000000005 /* DOFFGameEngine.m */; };
+		FF000010000000000000006 /* DOESPOverlayView.h in Headers */ = {isa = PBXBuildFile; fileRef = FF000011000000000000006 /* DOESPOverlayView.h */; };
+		FF000010000000000000007 /* DOESPOverlayView.m in Sources */ = {isa = PBXBuildFile; fileRef = FF000011000000000000007 /* DOESPOverlayView.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -386,6 +394,9 @@
 		0424796B2B66916B0082581B /* DOCreditsViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOCreditsViewController.m; sourceTree = "<group>"; };
 		FF0000010000000000000002 /* DOFreeFireViewController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = DOFreeFireViewController.m; path = ../DOFreeFireViewController.m; sourceTree = "<group>"; };
 		FF0000010000000000000003 /* DOFreeFireViewController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = DOFreeFireViewController.h; path = ../DOFreeFireViewController.h; sourceTree = "<group>"; };		FF0000010000000000000005 /* DOFreeFireBridge.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOFreeFireBridge.m; sourceTree = "<group>"; };
+		FF00110000000000000000011 /* DOFFGameOffsets.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOFFGameOffsets.m; sourceTree = "<group>"; };
+		FF00110000000000000000012 /* DOFFGameOffsets.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFFGameOffsets.h; sourceTree = "<group>"; };
+		FF00110000000000000000013 /* DOFFOffsetMax.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFFOffsetMax.h; sourceTree = "<group>"; };
 		FF0000010000000000000006 /* DOFreeFireBridge.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOFreeFireBridge.h; sourceTree = "<group>"; };
 		0424796C2B66916B0082581B /* DOSettingsController.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = DOSettingsController.m; sourceTree = "<group>"; };
 		0424796D2B66916B0082581B /* DOPSListController.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = DOPSListController.h; sourceTree = "<group>"; };
@@ -686,6 +697,13 @@
 		8CF3E85B2F72D50200931CA8 /* DarkSword.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DarkSword.m; sourceTree = "<group>"; };
 		8CF3E85E2F72D51200931CA8 /* DarkSword.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DarkSword.h; sourceTree = "<group>"; };
 		C075B0CB2B8F2BCE009A26BB /* th */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = th; path = th.lproj/Localizable.strings; sourceTree = "<group>"; };
+		FF000011000000000000001 /* DOFFGameOffsets.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOFFGameOffsets.h; sourceTree = "<group>"; };
+		FF000011000000000000002 /* DOFFGameOffsets.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFGameOffsets.m; sourceTree = "<group>"; };
+		FF000011000000000000003 /* DOFFOffsetMax.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFOffsetMax.h; sourceTree = "<group>"; };
+		FF000011000000000000004 /* DOFFGameEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOFFGameEngine.h; sourceTree = "<group>"; };
+		FF000011000000000000005 /* DOFFGameEngine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOFFGameEngine.m; sourceTree = "<group>"; };
+		FF000011000000000000006 /* DOESPOverlayView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = DOESPOverlayView.h; sourceTree = "<group>"; };
+		FF000011000000000000007 /* DOESPOverlayView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = DOESPOverlayView.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -877,6 +895,8 @@
 				0424796B2B66916B0082581B /* DOCreditsViewController.m */,
 				FF0000010000000000000003 /* DOFreeFireViewController.h */,
 				FF0000010000000000000002 /* DOFreeFireViewController.m */,
+				FF000011000000000000006 /* DOESPOverlayView.h */,
+				FF000011000000000000007 /* DOESPOverlayView.m */,
 				042479702B66916B0082581B /* DOSettingsController.h */,
 				0424796C2B66916B0082581B /* DOSettingsController.m */,
 				04DD0B332B7BA38C0055DE4F /* DOLicenseViewController.h */,
@@ -1060,12 +1080,20 @@
 				8C029F452B4DFD910071DE58 /* DOBootstrapper.m */,
 				8614E355301AB63E00B1B88C /* DOBootstrapper+zstd.h */,
 				8614E356301AB63E00B1B88C /* DOBootstrapper+zstd.m */,
+				FF000011000000000000001 /* DOFFGameOffsets.h */,
+				FF000011000000000000002 /* DOFFGameOffsets.m */,
+				FF000011000000000000003 /* DOFFOffsetMax.h */,
+				FF000011000000000000004 /* DOFFGameEngine.h */,
+				FF000011000000000000005 /* DOFFGameEngine.m */,
 				8C029F612B4E2E140071DE58 /* DOJailbreaker.h */,
 				8C029F622B4E2E140071DE58 /* DOJailbreaker.m */,				FF0000010000000000000006 /* DOFreeFireBridge.h */,
 				FF0000010000000000000005 /* DOFreeFireBridge.m */,
 				8C029F4C2B4E1FF30071DE58 /* DOExploit.h */,
 				8C029F4D2B4E1FF30071DE58 /* DOExploit.m */,
 				8C029F412B4DFD5D0071DE58 /* DOExploitManager.h */,
+				FF00110000000000000000011 /* DOFFGameOffsets.m */,
+				FF00110000000000000000012 /* DOFFGameOffsets.h */,
+				FF00110000000000000000013 /* DOFFOffsetMax.h */,
 				8C029F422B4DFD5D0071DE58 /* DOExploitManager.m */,
 				8C029F5E2B4E25350071DE58 /* DOEnvironmentManager.h */,
 				8C029F5F2B4E25350071DE58 /* DOEnvironmentManager.m */,
@@ -2264,7 +2292,11 @@
 				042479A62B66916B0082581B /* DOHeaderCell.m in Sources */,
 				8C6599DD2C555A71000FF57F /* DOPSJetsamListItemsController.h in Sources */,
 				042479A22B66916B0082581B /* DOCreditsViewController.m in Sources */,
-				FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */,				FF0000010000000000000004 /* DOFreeFireBridge.m in Sources */,
+				FF0000010000000000000001 /* DOFreeFireViewController.m in Sources */,
+				FF000010000000000000002 /* DOFFGameOffsets.m in Sources */,
+				FF000010000000000000005 /* DOFFGameEngine.m in Sources */,
+				FF000010000000000000007 /* DOESPOverlayView.m in Sources */,				FF0000010000000000000004 /* DOFreeFireBridge.m in Sources */,
+				FF0011000000000000000001A /* DOFFGameOffsets.m in Sources */,
 				042479B32B66916B0082581B /* DODebugLogView.m in Sources */,
 				042479AF2B66916B0082581B /* DONavigationController.m in Sources */,
 				8C6599DB2C555A60000FF57F /* DOPSJetsamListItemsController.m in Sources */,
