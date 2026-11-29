@@ -766,8 +766,19 @@ int DOKRWHelperMain(const char *socketPath)
             g_ctx.kernel_slide = kernel_slide;
             gSystemInfo.kernelConstant.base = kernel_base;
             gSystemInfo.kernelConstant.slide = kernel_slide;
+            // The exploit path runs this trio and then builds physrw. Recovery used
+            // to stop at kread/kwrite, which left arm_tt_level zeroed, vtophys and
+            // phystokv NULL and physrw unbuilt, so every ffRead/ffWrite walked page
+            // tables with zeroed descriptors and wrote through a garbage address.
+            jbinfo_initialize_boot_constants();
+            libjailbreak_translation_init();
+            libjailbreak_IOSurface_primitives_init();
+            NSError *physError = [self buildPhysRWPrimitive];
+            if (physError) {
+                DOKRWLog(@"obtainKernelRW: physrw after recovery failed: %@", physError.localizedDescription);
+            }
             _kernelRWReady = YES;
-            DOKRWLog(@"obtainKernelRW: recovered from launchd");
+            DOKRWLog(@"obtainKernelRW: recovered from launchd (translation+physrw rebuilt)");
             return nil;
         }
     }

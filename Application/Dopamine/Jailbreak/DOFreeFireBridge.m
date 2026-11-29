@@ -150,10 +150,14 @@ static const char *kUnityFrameworkName = "UnityFramework";
     uint64_t task = proc_task(self.targetProc);
     if (!task) return 0;
     uint64_t map = kread_ptr(task + koffsetof(task, map));
-    if (!map) return 0;
+    // A real vm_map is a kernel heap pointer; anything else means the chain broke
+    // (wrong struct size, wrong offset) and every following read would be garbage.
+    if (map < 0xffff000000000000ULL) return 0;
     uint64_t pmap = kread_ptr(map + koffsetof(vm_map, pmap));
-    if (!pmap) return 0;
-    return kread64(pmap + koffsetof(pmap, ttep));
+    if (pmap < 0xffff000000000000ULL) return 0;
+    uint64_t ttep = kread64(pmap + koffsetof(pmap, ttep));
+    if (ttep < 0xffff000000000000ULL) return 0;
+    return ttep;
 }
 
 - (int)ffRead:(uint64_t)va into:(void *)outData length:(size_t)len
