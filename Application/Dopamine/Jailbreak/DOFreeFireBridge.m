@@ -304,16 +304,14 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 - (uint64_t)readPteAt:(uint64_t)addr
 {
     if (DOKRWLooksLikePhysical(addr)) {
-        // Prefer the kernel direct map: physrw is not always installed when
-        // kernel R/W was recovered through the launchd translation path, and a
-        // missing physrw made every candidate walk fail with unresolved TTEP.
-        uint64_t kva = phystokv(addr);
-        if (DOKRWLooksLikeDirectMap(kva)) {
-            uint64_t value = 0;
-            if (kreadbuf(kva, &value, sizeof(value)) == 0) return value;
-        }
+        // physrw is the safe path for PPL-owned tables. The direct-map fallback
+        // only covers the launchd translation path, where physrw is absent.
         uint64_t value = 0;
-        if ([[DOJailbreaker sharedInstance] physreadbuf:addr to:&value size:sizeof(value)] != 0) return 0;
+        if ([[DOJailbreaker sharedInstance] physreadbuf:addr to:&value size:sizeof(value)] == 0) return value;
+        uint64_t kva = phystokv(addr);
+        if (!DOKRWLooksLikeDirectMap(kva)) return 0;
+        value = 0;
+        if (kreadbuf(kva, &value, sizeof(value)) != 0) return 0;
         return value;
     }
     if (!DOKRWLooksLikeDirectMap(addr)) return 0;
