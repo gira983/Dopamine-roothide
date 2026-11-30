@@ -81,10 +81,10 @@ jobs:
           RUN_ID=$(gh run list --workflow main.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           test -n "$RUN_ID"
           gh run download "$RUN_ID" --pattern '*.ipa' --dir base
-          IPA="$(find base -maxdepth 1 -name '*.ipa' -print -quit)"
-          test -n "$IPA"
-          mkdir -p base/ipa
-          unzip -q "$IPA" -d base/ipa
+          APPDIR="$(find base -type d -name 'FFKRW.app' -print -quit)"
+          test -n "$APPDIR"
+          mkdir -p base/ipa/Payload
+          cp -a "$APPDIR" base/ipa/Payload/FFKRW.app
           test -d base/ipa/Payload/FFKRW.app
 
       - name: Build zstd for iOS arm64
