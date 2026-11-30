@@ -14,9 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Runner label (macos-latest, macos-13, macos-14, macos-15)"
+        description: "Runner label (macos-15, macos-latest, macos-13, macos-14)"
         required: false
-        default: "macos-latest"
+        default: "macos-15"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - name: Xcode Setup
