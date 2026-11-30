@@ -279,11 +279,8 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     return kread32(kva) == 0xfeedfacf;
 }
 
-- (uint64_t)resolveTtepForPmap:(uint64_t)pmap
+- (uint64_t)resolveTtepForPmap:(uint64_t)pmap anchors:(const uint64_t *)anchors count:(int)anchorCount
 {
-    // Every 64-bit app is loaded at 0x100000000 and starts with MH_MAGIC_64, so
-    // the target's own text page is a translation anchor we can check.
-    const uint64_t anchor = 0x100000000ULL;
 
     uint64_t kernelBase = kconstant(base);
     uint64_t ttBase = kconstant(cpuTTEP);
@@ -341,9 +338,12 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
                 DOKRWLog(@"ff: cand pmap+0x%02x 0x%llx e0=0x%llx e1=0x%llx", i * 8, candidate, probe[0], probe[1]);
             }
 
-            if ([self ttepCandidate:candidate translates:anchor]) {
-                DOKRWLog(@"ff: ttep resolved 0x%llx from pmap+0x%x (raw=0x%llx)", candidate, i * 8, raw);
-                return candidate;
+            for (int a = 0; a < anchorCount; a++) {
+                if ([self ttepCandidate:candidate translates:anchors[a]]) {
+                    DOKRWLog(@"ff: ttep resolved 0x%llx from pmap+0x%x (raw=0x%llx) anchor=0x%llx",
+                             candidate, i * 8, raw, anchors[a]);
+                    return candidate;
+                }
             }
         }
     }
@@ -371,7 +371,30 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
         return 0;
     }
 
-    uint64_t ttep = [self resolveTtepForPmap:pmap];
+    // Anchors come from the target's own map, not from a hardcoded 0x100000000:
+    // every entry start that is above the page-zero is a virtual address the
+    // process really has mapped, so a candidate table that resolves one of them
+    // to a Mach-O header is the right table.
+    uint64_t anchors[20];
+    int anchorCount = 0;
+    anchors[anchorCount++] = 0x100000000ULL;
+
+    uint64_t hdr = map + koffsetof(vm_map, hdr);
+    uint32_t nentries = kread32(hdr + koffsetof(vm_map_header, nentries));
+    DOKRWLog(@"ff: map 0x%llx hdr 0x%llx nentries=%u", map, hdr, nentries);
+
+    uint64_t entry = kread_ptr(hdr + koffsetof(vm_map_header, first));
+    for (int i = 0; i < 12 && DOKRWLooksLikeKernelPointer(entry) && i < (int)nentries; i++) {
+        uint64_t start = kread64(entry + koffsetof(vm_map_entry, start));
+        uint64_t end = kread64(entry + koffsetof(vm_map_entry, end));
+        DOKRWLog(@"ff: vme[%d] 0x%llx-0x%llx", i, start, end);
+        if (end > start && start >= 0x100000000ULL && anchorCount < 20) {
+            anchors[anchorCount++] = start;
+        }
+        entry = kread_ptr(entry + koffsetof(vm_map_entry, next));
+    }
+
+    uint64_t ttep = [self resolveTtepForPmap:pmap anchors:anchors count:anchorCount];
     if (ttep) self.resolvedTtep = ttep;
     return ttep;
 }
