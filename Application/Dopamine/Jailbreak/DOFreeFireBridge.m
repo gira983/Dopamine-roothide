@@ -628,6 +628,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 
     self.targetProc = ffProc;
     self.attachedPid = pid;
+    self.resolvedTtep = 0;
 
     // Sanity check: the pmap walk must be able to read the target's memory
     // before we report a successful attach.
@@ -668,6 +669,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     _attachedPid = 0;
     _targetProc = 0;
     _unityBase = 0;
+    _resolvedTtep = 0;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
 }
