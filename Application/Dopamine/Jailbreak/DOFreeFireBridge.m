@@ -221,19 +221,26 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     return value >= 0xfffffff000000000ULL && value < 0xfffffff200000000ULL;
 }
 
-// Walks the page tables with kernel reads only. A wrong table simply fails here;
-// nothing is ever handed to a primitive that maps raw physical pages.
+// Walks the page tables with kernel reads only. The root may be a kernel virtual
+// address or a physical one: kconstant(cpuTTEP) on 20G75 is physical
+// (0x806df4000), and the pmap fields we probe can be either, so both modes are
+// handled the same way libjailbreak's vtophys does, just with the socket kread
+// instead of physrw.
 - (uint64_t)translate:(uint64_t)root va:(uint64_t)va levels:(const DOKRWTTLevel *)levels
 {
+    BOOL physical = (root & 0xf000000000000000ULL) == 0;
+    if (physical ? !DOKRWLooksLikePhysical(root) : !DOKRWLooksLikeKernelPointer(root)) return 0;
+
     uint64_t base = root;
     for (int level = 1; level <= 3; level++) {
         const DOKRWTTLevel *lvl = &levels[level];
         uint64_t index = (va & lvl->indexMask) >> lvl->shift;
-        uint64_t entryVA = base + index * sizeof(uint64_t);
-        if (!DOKRWLooksLikeKernelPointer(entryVA)) return 0;
+        uint64_t entryAddr = base + index * sizeof(uint64_t);
+        uint64_t readAddr = physical ? phystokv(entryAddr) : entryAddr;
+        if (!DOKRWLooksLikeDirectMap(readAddr)) return 0;
 
         uint64_t entry = 0;
-        if (kreadbuf(entryVA, &entry, sizeof(entry)) != 0) return 0;
+        if (kreadbuf(readAddr, &entry, sizeof(entry)) != 0) return 0;
         if ((entry & DOKRW_TTE_VALID) != DOKRW_TTE_VALID) return 0;
 
         if ((entry & DOKRW_TTE_TYPE_MASK) == lvl->typeBlock) {
@@ -241,9 +248,15 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             return DOKRWLooksLikePhysical(pa) ? pa : 0;
         }
 
-        uint64_t next = phystokv(entry & DOKRW_TTE_ADDR_MASK);
-        if (!DOKRWLooksLikeDirectMap(next)) return 0;
-        base = next;
+        uint64_t next = entry & DOKRW_TTE_ADDR_MASK;
+        if (physical) {
+            if (!DOKRWLooksLikePhysical(next)) return 0;
+            base = next;
+        } else {
+            uint64_t nextVA = phystokv(next);
+            if (!DOKRWLooksLikeDirectMap(nextVA)) return 0;
+            base = nextVA;
+        }
     }
     return 0;
 }
@@ -257,7 +270,8 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 
 - (BOOL)ttepCandidate:(uint64_t)candidate translates:(uint64_t)va
 {
-    if (!DOKRWLooksLikeKernelPointer(candidate)) return NO;
+    BOOL physical = (candidate & 0xf000000000000000ULL) == 0;
+    if (physical ? !DOKRWLooksLikePhysical(candidate) : !DOKRWLooksLikeKernelPointer(candidate)) return NO;
     uint64_t pa = [self translateAnyGeometry:candidate va:va];
     if (!pa) return NO;
     uint64_t kva = phystokv(pa);
@@ -280,7 +294,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
              [self translate:ttBase va:kernelBase levels:kDOKRWTT16K],
              [self translate:ttBase va:kernelBase levels:kDOKRWTT4K]);
 
-    uint64_t words[32] = {0};
+    uint64_t words[64] = {0};
     if (kreadbuf(pmap, words, sizeof(words)) != 0) {
         DOKRWLog(@"ff: pmap 0x%llx unreadable", pmap);
         return 0;
@@ -289,11 +303,11 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     uint64_t tried[128] = {0};
     int triedCount = 0;
 
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < 64; i++) {
         uint64_t raw = words[i];
         if (!raw) continue;
 
-        uint64_t variants[4] = {0};
+        uint64_t variants[6] = {0};
         int variantCount = 0;
 
         if (DOKRWLooksLikeKernelPointer(raw)) {
@@ -305,15 +319,14 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             }
         }
         else if (DOKRWLooksLikePhysical(raw)) {
-            uint64_t va = phystokv(raw & ~0x3fffULL);
-            if (DOKRWLooksLikeKernelPointer(va)) variants[variantCount++] = va;
-            uint64_t vaRaw = phystokv(raw);
-            if (DOKRWLooksLikeKernelPointer(vaRaw)) variants[variantCount++] = vaRaw;
+            variants[variantCount++] = raw;
+            variants[variantCount++] = raw & ~0xfffULL;
+            variants[variantCount++] = raw & ~0x3fffULL;
         }
 
         for (int v = 0; v < variantCount; v++) {
             uint64_t candidate = variants[v];
-            if (!DOKRWLooksLikeKernelPointer(candidate)) continue;
+            if (!candidate) continue;
 
             BOOL seen = NO;
             for (int t = 0; t < triedCount; t++) {
@@ -322,8 +335,9 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             if (seen) continue;
             if (triedCount < 128) tried[triedCount++] = candidate;
 
+            uint64_t probeAddr = (candidate & 0xf000000000000000ULL) ? candidate : phystokv(candidate);
             uint64_t probe[2] = {0, 0};
-            if (kreadbuf(candidate, probe, sizeof(probe)) == 0) {
+            if (DOKRWLooksLikeDirectMap(probeAddr) && kreadbuf(probeAddr, probe, sizeof(probe)) == 0) {
                 DOKRWLog(@"ff: cand pmap+0x%02x 0x%llx e0=0x%llx e1=0x%llx", i * 8, candidate, probe[0], probe[1]);
             }
 
