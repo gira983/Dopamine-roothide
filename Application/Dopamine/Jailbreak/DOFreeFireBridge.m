@@ -204,7 +204,7 @@ static const DOKRWTTLevel kDOKRWTT4K[4] = {
 
 static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
 {
-    return value >= 0xffff000000000000ULL;
+    return value >= 0xffffffe000000000ULL && value < 0xffffffff00000000ULL;
 }
 
 // DRAM on these SoCs starts at 0x800000000; nothing below that is a page table.
@@ -271,10 +271,14 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     // the target's own text page is a translation anchor we can check.
     const uint64_t anchor = 0x100000000ULL;
 
-    DOKRWLog(@"ff: geometry page=0x%llx physBase=0x%llx virtBase=0x%llx selfTextPA=0x%llx",
-             (uint64_t)vm_real_kernel_page_size,
-             (uint64_t)kconstant(physBase), (uint64_t)kconstant(virtBase),
-             (uint64_t)kvtophys(anchor));
+    uint64_t kernelBase = kconstant(base);
+    uint64_t ttBase = kconstant(cpuTTEP);
+    DOKRWLog(@"ff: selftest page=0x%llx base=0x%llx physBase=0x%llx virtBase=0x%llx ttBase=0x%llx kvtophys(base)=0x%llx mine16=0x%llx mine4k=0x%llx",
+             (uint64_t)vm_real_kernel_page_size, kernelBase,
+             (uint64_t)kconstant(physBase), (uint64_t)kconstant(virtBase), ttBase,
+             (uint64_t)kvtophys(kernelBase),
+             [self translate:ttBase va:kernelBase levels:kDOKRWTT16K],
+             [self translate:ttBase va:kernelBase levels:kDOKRWTT4K]);
 
     uint64_t words[32] = {0};
     if (kreadbuf(pmap, words, sizeof(words)) != 0) {
@@ -317,6 +321,11 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             }
             if (seen) continue;
             if (triedCount < 128) tried[triedCount++] = candidate;
+
+            uint64_t probe[2] = {0, 0};
+            if (kreadbuf(candidate, probe, sizeof(probe)) == 0) {
+                DOKRWLog(@"ff: cand pmap+0x%02x 0x%llx e0=0x%llx e1=0x%llx", i * 8, candidate, probe[0], probe[1]);
+            }
 
             if ([self ttepCandidate:candidate translates:anchor]) {
                 DOKRWLog(@"ff: ttep resolved 0x%llx from pmap+0x%x (raw=0x%llx)", candidate, i * 8, raw);
