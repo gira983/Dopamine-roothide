@@ -6,6 +6,7 @@
 #import "DOFreeFireBridge.h"
 #import "DOJailbreaker.h"
 #import <libjailbreak/libjailbreak.h>
+#import "TaskRop/RemoteCall.h"
 
 NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridgeAttachDidChange";
 
@@ -30,6 +31,8 @@ static const char *kUnityFrameworkName = "UnityFramework";
 @property (nonatomic, assign) uint64_t unityBase;
 @property (nonatomic, assign) uint64_t resolvedTtep;
 @property (nonatomic, assign) int resolvedVariant;
+@property (nonatomic, assign) uint64_t targetVmMap;
+@property (nonatomic, strong) RemoteCall *remoteMirror;
 @end
 
 @implementation DOFreeFireBridge
@@ -511,6 +514,18 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
         return 0;
     }
 
+    self.targetVmMap = map;
+    if (!self.remoteMirror) {
+        RemoteCall *mirror = [[RemoteCall alloc] init];
+        [mirror setPageMirrorVmMap:map];
+        self.remoteMirror = mirror;
+        DOKRWLog(@"ff: page mirror vm_map=0x%llx", map);
+    }
+    if (self.remoteMirror) {
+        DOKRWLog(@"ff: page mirror active, skipping TTEP walk");
+        return 0;
+    }
+
     // Anchors come from the target's own map, not from a hardcoded 0x100000000:
     // every entry start that is above the page-zero is a virtual address the
     // process really has mapped, so a candidate table that resolves one of them
@@ -545,6 +560,15 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 // behave the same.
 - (int)ffCopy:(uint64_t)va buffer:(void *)buffer length:(size_t)len write:(BOOL)write
 {
+    if (self.remoteMirror) {
+        BOOL ok = write ? [self.remoteMirror remote_write:va from:buffer size:len]
+                        : [self.remoteMirror remoteRead:va to:buffer size:len];
+        if (!ok) {
+            DOKRWLog(@"ff: mirror %@ failed va=0x%llx len=%zu", write ? @"write" : @"read", va, len);
+        }
+        return ok ? 0 : -1;
+    }
+
     uint64_t ttep = [self targetTtep];
     if (!ttep) return -1;
 
@@ -799,7 +823,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     // Sanity check: the pmap walk must be able to read the target's memory
     // before we report a successful attach.
     uint64_t probeTtep = [self targetTtep];
-    if (!probeTtep) {
+    if (!probeTtep && !self.remoteMirror) {
         self.targetProc = 0;
         self.targetTask = 0;
         self.attachedPid = 0;
@@ -841,6 +865,8 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     _unityBase = 0;
     _resolvedTtep = 0;
     _resolvedVariant = -1;
+    _targetVmMap = 0;
+    _remoteMirror = nil;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
 }

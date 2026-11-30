@@ -989,15 +989,20 @@ void mig_bypass_monitor_threads(uint64_t thread1, uint64_t thread2) { }
 // struct vmshmem *put_shmem_in_cache(struct vmshmem *shmem)
 - (struct vmshmem *)putShmemInCache:(struct vmshmem *)shmem
 {
+    int slot = -1;
     for (int i = 0; i < SHMEM_CACHE_SIZE; i++) {
-        if (!_shmemCache[i].used) {
-            _shmemCache[i] = *shmem;
-            _shmemCache[i].used = true;
-            return &_shmemCache[i];
+        if (!_shmemCache[i].used) { slot = i; break; }
+    }
+    if (slot < 0) {
+        static uint32_t hand = 0;
+        slot = (int)(hand++ % SHMEM_CACHE_SIZE);
+        if (_shmemCache[slot].port) {
+            mach_port_deallocate(mach_task_self(), (mach_port_t)_shmemCache[slot].port);
         }
     }
-    printf("(rc) g_RC_shmemCache full\n");
-    return NULL;
+    _shmemCache[slot] = *shmem;
+    _shmemCache[slot].used = true;
+    return &_shmemCache[slot];
 }
 
 // struct vmshmem *get_shmem_for_page(uint64_t pageAddr)
@@ -1127,6 +1132,11 @@ void mig_bypass_monitor_threads(uint64_t thread1, uint64_t thread2) { }
 
     size_t len = strlen(str) + 1;
     return [self remote_write:dst from:str size:len];
+}
+
+- (void)setPageMirrorVmMap:(uint64_t)vmMap
+{
+    _vmMap = vmMap;
 }
 
 //uint64_t retry_first_thread(bool useMigFilterBypass) {

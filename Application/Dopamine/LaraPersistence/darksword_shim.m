@@ -11,7 +11,12 @@ int rw_socket = -1;
 uint64_t kernel_base = 0;
 uint64_t kernel_slide = 0;
 
-static void ds_sync_ctx(void) { g_ctx.control_socket = control_socket; g_ctx.rw_socket = rw_socket; }
+static void ds_sync_ctx(void) {
+    // The stash path fills these globals; the in-app XPF path only fills g_ctx.
+    // Do not clobber a live g_ctx with the -1 defaults.
+    if (control_socket >= 0) g_ctx.control_socket = control_socket;
+    if (rw_socket >= 0) g_ctx.rw_socket = rw_socket;
+}
 uint64_t ds_kread64(uint64_t a){ ds_sync_ctx(); return kread64(a); }
 uint32_t ds_kread32(uint64_t a){ ds_sync_ctx(); return kread32(a); }
 uint16_t ds_kread16(uint64_t a){ ds_sync_ctx(); return kread16(a); }
