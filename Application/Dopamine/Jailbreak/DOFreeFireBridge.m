@@ -11,6 +11,23 @@ NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridg
 
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
 extern uint64_t phystokv(uint64_t pa);
+extern uint32_t physread32(uint64_t pa);
+
+struct tt_level {
+    uint64_t offMask;
+    uint64_t shift;
+    uint64_t indexMask;
+    uint64_t validMask;
+    uint64_t typeMask;
+    uint64_t typeBlock;
+};
+
+extern struct tt_level arm_tt_level[4];
+
+#define PMAP_TT_L1_LEVEL 0x1
+#define PMAP_TT_L3_LEVEL 0x3
+#define ARM_TTE_TABLE_MASK 0x0000fffffffff000ull
+#define ARM_TTE_PA_MASK    0x0000fffffffff000ull
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
 #ifndef PROC_ALL_PIDS
@@ -165,31 +182,58 @@ static const char *kUnityFrameworkName = "UnityFramework";
 }
 
 // The top-level translation table lives in the target pmap, but neither the
-// field nor its encoding is stable across builds: we have seen a kernel virtual
-// address at pmap+0, a physical address with the ASID in the low bits at pmap+8,
-// and the struct table's pmap.ttep pointing at a field that holds a PTE instead.
-// So do not trust a constant. Take every pointer-shaped word out of the pmap,
-// normalise it (strip page and ASID bits, turn a physical address into a virtual
-// one, follow one level of indirection) and keep the value that actually
-// translates the target's own Mach-O header. Self-calibrating, no per-device
-// offsets.
+// field nor its encoding is stable across builds: pmap+0 held a kernel virtual
+// address on one kernel, pmap+8 a physical address with the ASID in the low bits
+// on the same one, and the struct table's pmap.ttep pointed at a field holding a
+// PTE. So do not trust a constant, and do not hand unverified values to the
+// physrw primitive either: it maps whatever physical address it is given and a
+// wild one panics the kernel. Instead take every pointer-shaped word out of the
+// pmap, normalise it to a kernel virtual address, walk the target page tables
+// with kernel reads only, and keep the candidate that resolves the target's own
+// Mach-O header. Reads go through kreadbuf, so a wrong candidate simply fails.
 
 static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
 {
     return value >= 0xffff000000000000ULL;
 }
 
+// DRAM on these SoCs starts at 0x800000000; nothing below that is a page table.
 static BOOL DOKRWLooksLikePhysical(uint64_t value)
 {
     return value >= 0x800000000ULL && value < 0x1000000000ULL;
 }
 
+- (uint64_t)safeTranslateTtep:(uint64_t)ttep va:(uint64_t)va
+{
+    uint64_t base = ttep;
+    for (uint64_t level = PMAP_TT_L1_LEVEL; level <= PMAP_TT_L3_LEVEL; level++) {
+        struct tt_level *lvl = &arm_tt_level[level];
+        uint64_t index = (va & lvl->indexMask) >> lvl->shift;
+        uint64_t entryVA = base + index * sizeof(uint64_t);
+        if (!DOKRWLooksLikeKernelPointer(entryVA)) return 0;
+
+        uint64_t entry = 0;
+        if (kreadbuf(entryVA, &entry, sizeof(entry)) != 0) return 0;
+        if ((entry & lvl->validMask) != lvl->validMask) return 0;
+
+        if ((entry & lvl->typeMask) == lvl->typeBlock) {
+            uint64_t pa = (entry & ARM_TTE_PA_MASK & ~lvl->offMask) | (va & lvl->offMask);
+            return DOKRWLooksLikePhysical(pa) ? pa : 0;
+        }
+
+        uint64_t next = phystokv(entry & ARM_TTE_TABLE_MASK);
+        if (!DOKRWLooksLikeKernelPointer(next)) return 0;
+        base = next;
+    }
+    return 0;
+}
+
 - (BOOL)ttepCandidate:(uint64_t)candidate translates:(uint64_t)va
 {
-    if (!candidate) return NO;
-    uint32_t magic = 0;
-    if (vreadbuf(candidate, (const void *)va, &magic, sizeof(magic)) != 0) return NO;
-    return magic == 0xfeedfacf;
+    if (!DOKRWLooksLikeKernelPointer(candidate)) return NO;
+    uint64_t pa = [self safeTranslateTtep:candidate va:va];
+    if (!pa) return NO;
+    return physread32(pa) == 0xfeedfacf;
 }
 
 - (uint64_t)resolveTtepForPmap:(uint64_t)pmap
@@ -211,20 +255,19 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
         uint64_t raw = words[i];
         if (!raw) continue;
 
-        uint64_t variants[6] = {0};
+        uint64_t variants[4] = {0};
         int variantCount = 0;
-        variants[variantCount++] = raw;
+
         if (DOKRWLooksLikeKernelPointer(raw)) {
+            variants[variantCount++] = raw;
             variants[variantCount++] = raw & ~0x3fffULL;
             uint64_t deref = kread_ptr(raw);
             if (DOKRWLooksLikeKernelPointer(deref)) {
-                variants[variantCount++] = deref;
                 variants[variantCount++] = deref & ~0x3fffULL;
             }
         }
         else if (DOKRWLooksLikePhysical(raw)) {
-            uint64_t masked = raw & ~0x3fffULL;
-            uint64_t va = phystokv(masked);
+            uint64_t va = phystokv(raw & ~0x3fffULL);
             if (DOKRWLooksLikeKernelPointer(va)) variants[variantCount++] = va;
             uint64_t vaRaw = phystokv(raw);
             if (DOKRWLooksLikeKernelPointer(vaRaw)) variants[variantCount++] = vaRaw;
@@ -232,7 +275,8 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
 
         for (int v = 0; v < variantCount; v++) {
             uint64_t candidate = variants[v];
-            if (!candidate) continue;
+            if (!DOKRWLooksLikeKernelPointer(candidate)) continue;
+
             BOOL seen = NO;
             for (int t = 0; t < triedCount; t++) {
                 if (tried[t] == candidate) { seen = YES; break; }
@@ -259,14 +303,12 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
     uint64_t task = proc_task(self.targetProc);
     if (!task) return 0;
 
-    uint32_t mapOff = koffsetof(task, map);
-    uint32_t pmapOff = koffsetof(vm_map, pmap);
-    uint64_t map = kread_ptr(task + mapOff);
+    uint64_t map = kread_ptr(task + koffsetof(task, map));
     if (!DOKRWLooksLikeKernelPointer(map)) {
         DOKRWLog(@"ff: task 0x%llx has no vm_map (map=0x%llx)", task, map);
         return 0;
     }
-    uint64_t pmap = kread_ptr(map + pmapOff);
+    uint64_t pmap = kread_ptr(map + koffsetof(vm_map, pmap));
     if (!DOKRWLooksLikeKernelPointer(pmap)) {
         DOKRWLog(@"ff: vm_map 0x%llx has no pmap (pmap=0x%llx)", map, pmap);
         return 0;
