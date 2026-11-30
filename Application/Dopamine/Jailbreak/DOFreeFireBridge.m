@@ -202,9 +202,18 @@ static const DOKRWTTLevel kDOKRWTT4K[4] = {
 #define DOKRW_TTE_TYPE_MASK  0x2ull
 #define DOKRW_TTE_ADDR_MASK  0x0000fffffffff000ull
 
+// lara/offsets.m pins the two supported kernel VA windows: A-series
+// 0xffffffdc00000000..0xfffffffbffffffff and M-series iPad
+// 0xfffffe0000000000..0xfffffe8fffffffff. The previous 0xffffffe000000000 floor
+// rejected real objects: on 20G75 the target vm_map is 0xffffffdc0f9bd180, so
+// every attach died with "task has no vm_map". The all-ones region above
+// 0xffffffff00000000 is never a kernel object and holds sentinels such as
+// 0xffffffffffffffe7 that panic copy_validate if they reach the socket kread.
 static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
 {
-    return value >= 0xffffffe000000000ULL && value < 0xffffffff00000000ULL;
+    if (value >= 0xffffffdc00000000ULL && value < 0xfffffffc00000000ULL) return YES;
+    if (value >= 0xfffffe0000000000ULL && value < 0xfffffe9000000000ULL) return YES;
+    return NO;
 }
 
 // DRAM on these SoCs starts at 0x800000000; nothing below that is a page table.
@@ -225,7 +234,9 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 // address or a physical one: kconstant(cpuTTEP) on 20G75 is physical
 // (0x806df4000), and the pmap fields we probe can be either, so both modes are
 // handled the same way libjailbreak's vtophys does, just with the socket kread
-// instead of physrw.
+// instead of physrw. A virtual root is read in place (pmap.tte can point into the
+// 0xffffffd... heap, outside the direct map); only a physical root is first
+// converted with phystokv.
 - (uint64_t)translate:(uint64_t)root va:(uint64_t)va levels:(const DOKRWTTLevel *)levels
 {
     BOOL physical = (root & 0xf000000000000000ULL) == 0;
@@ -237,7 +248,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
         uint64_t index = (va & lvl->indexMask) >> lvl->shift;
         uint64_t entryAddr = base + index * sizeof(uint64_t);
         uint64_t readAddr = physical ? phystokv(entryAddr) : entryAddr;
-        if (!DOKRWLooksLikeDirectMap(readAddr)) return 0;
+        if (physical ? !DOKRWLooksLikeDirectMap(readAddr) : !DOKRWLooksLikeKernelPointer(readAddr)) return 0;
 
         uint64_t entry = 0;
         if (kreadbuf(readAddr, &entry, sizeof(entry)) != 0) return 0;
@@ -332,9 +343,12 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             if (seen) continue;
             if (triedCount < 128) tried[triedCount++] = candidate;
 
-            uint64_t probeAddr = (candidate & 0xf000000000000000ULL) ? candidate : phystokv(candidate);
+            BOOL virtualCandidate = (candidate & 0xf000000000000000ULL) != 0;
+            uint64_t probeAddr = virtualCandidate ? candidate : phystokv(candidate);
             uint64_t probe[2] = {0, 0};
-            if (DOKRWLooksLikeDirectMap(probeAddr) && kreadbuf(probeAddr, probe, sizeof(probe)) == 0) {
+            BOOL probeReadable = virtualCandidate ? DOKRWLooksLikeKernelPointer(probeAddr)
+                                                  : DOKRWLooksLikeDirectMap(probeAddr);
+            if (probeReadable && kreadbuf(probeAddr, probe, sizeof(probe)) == 0) {
                 DOKRWLog(@"ff: cand pmap+0x%02x 0x%llx e0=0x%llx e1=0x%llx", i * 8, candidate, probe[0], probe[1]);
             }
 
@@ -381,7 +395,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 
     uint64_t hdr = map + koffsetof(vm_map, hdr);
     uint32_t nentries = kread32(hdr + koffsetof(vm_map_header, nentries));
-    DOKRWLog(@"ff: map 0x%llx hdr 0x%llx nentries=%u", map, hdr, nentries);
+    DOKRWLog(@"ff: map 0x%llx pmap 0x%llx hdr 0x%llx nentries=%u", map, pmap, hdr, nentries);
 
     uint64_t entry = kread_ptr(hdr + koffsetof(vm_map_header, first));
     for (int i = 0; i < 12 && DOKRWLooksLikeKernelPointer(entry) && i < (int)nentries; i++) {
