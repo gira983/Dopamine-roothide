@@ -1,0 +1,94 @@
+TARGET = iphone:clang:16.5:15.0
+FFKRW_BASE_APP ?= /tmp/ffbuild/ipa/Payload/FFKRW.app
+ARCHS = arm64
+APPLICATION_NAME = FFKRW
+
+FFKRW_FILES = \
+    Dopamine/LaraPersistence/LaraPersistence.m \
+    Dopamine/Extensions/NSString+Version.m \
+    Dopamine/UI/Settings/Specifiers/DOHeaderCell.m \
+    Dopamine/UI/Settings/DOCreditsViewController.m \
+    Dopamine/UI/DOFreeFireViewController.m \
+    Dopamine/Jailbreak/DOFFGameOffsets.m \
+    Dopamine/Jailbreak/DOFFGameEngine.m \
+    Dopamine/UI/DOESPOverlayView.m \
+    Dopamine/Jailbreak/DOFreeFireBridge.m \
+    Dopamine/UI/Log/DODebugLogView.m \
+    Dopamine/UI/DONavigationController.m \
+    Dopamine/UI/Settings/PSLists/DOPSJetsamListItemsController.m \
+    Dopamine/UI/Log/DOLyricsLogView.m \
+    Dopamine/UI/Settings/Specifiers/DOCreditsCell.m \
+    Dopamine/UI/Settings/PSLists/DOPSExploitListItemsController.m \
+    Dopamine/UI/DOMainViewController.m \
+    Dopamine/Jailbreak/DOExploitManager.m \
+    Dopamine/UI/Log/Indicator/DOLoadingIndicator.m \
+    Dopamine/UI/DOJailbreakButton.m \
+    Dopamine/Extensions/UIImage+JPEG2000.m \
+    Dopamine/Jailbreak/DOPreferenceManager.m \
+    Dopamine/UI/Themes/DOTheme.m \
+    Dopamine/UI/Themes/DOThemeManager.m \
+    Dopamine/UI/Transition/DOModalBackAction.m \
+    Dopamine/Extensions/NSData+Hex.m \
+    Dopamine/UI/DOUIManager.m \
+    Dopamine/AppDelegates/DOAppDelegate.m \
+    Dopamine/UI/ActionMenu/DOActionMenuView.m \
+    Dopamine/Jailbreak/DOJailbreaker.m \
+    Dopamine/UI/Settings/PSLists/DOPSListController.m \
+    Dopamine/UI/Log/Indicator/DODoubleHelixIndicator.m \
+    Dopamine/UI/Settings/Specifiers/DOButtonCell.m \
+    Dopamine/UI/DOGlobalAppearance.m \
+    Dopamine/Extensions/UIImage+Blur.m \
+    Dopamine/Jailbreak/DOBootstrapper.m \
+    Dopamine/UI/DOHeaderView.m \
+    Dopamine/UI/Transition/DOModalTransitionScale.m \
+    Dopamine/Exploits/momentarius/momentarius.c \
+    Dopamine/UI/Settings/DOLicenseViewController.m \
+    Dopamine/UI/Transition/DOModalTransitionPush.m \
+    Dopamine/Jailbreak/clock_alarm.c \
+    Dopamine/UI/Settings/PSLists/DOPSListItemsController.m \
+    Dopamine/main.m \
+    Dopamine/UI/Log/DOLogCrashViewController.m \
+    Dopamine/Jailbreak/DOBootstrapper+zstd.m \
+    Dopamine/Jailbreak/DOEnvironmentManager.m \
+    Dopamine/UI/Update/DODownloadViewController.m \
+    Dopamine/UI/Log/DOLyricsLogItemView.m \
+    Dopamine/Jailbreak/DOExploit.m \
+    Dopamine/UI/Update/DOUpdateCircleView.m \
+    Dopamine/UI/Log/DOProgressiveBlurView.m \
+    Dopamine/UI/Update/DOUpdateViewController.m \
+    Dopamine/UI/ActionMenu/DOActionMenuButton.m \
+    Dopamine/AppDelegates/DOSceneDelegate.m \
+    Dopamine/UI/Settings/DOSettingsController.m
+
+FFKRW_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreImage ImageIO LocalAuthentication Photos IOKit CoreServices Security CFNetwork MobileCoreServices
+FFKRW_LIBRARIES = z MobileGestalt compression
+
+FFKRW_CFLAGS = -fobjc-arc -Wno-everything \
+    -include $(SYSROOT)/System/Library/Frameworks/CoreServices.framework/Headers/UTCoreTypes.h \
+    -DCPUFAMILY_ARM_COLL=0x2876f5b5 -DCPUFAMILY_ARM_IBIZA=0xfa33415e \
+    -DCPUFAMILY_ARM_TUPAI=0x204526d0 -DCPUFAMILY_ARM_DONAN=0x6f5129ac \
+    $(shell find $(THEOS_PROJECT_DIR)/Dopamine -type d ! -path '*App Delegates*' -printf '-I%p ') \
+    -I$(THEOS_PROJECT_DIR)/Dopamine/LaraPersistence \
+    -I$(THEOS_PROJECT_DIR)/Dopamine/LaraPersistence/TaskRop \
+    -I$(THEOS_PROJECT_DIR)/Dopamine/Headers \
+    -I$(THEOS_PROJECT_DIR)/Frameworks/.include \
+    -F$(THEOS_PROJECT_DIR)/Frameworks \
+    "-I$(THEOS_PROJECT_DIR)/Dopamine/App Delegates" \
+    -I$(THEOS_PROJECT_DIR)/../BaseBin/.include \
+    -I$(THEOS_PROJECT_DIR)/../BaseBin/libjailbreak/src \
+    -I$(THEOS_PROJECT_DIR)/../BaseBin/XPF/src \
+    -I$(THEOS_PROJECT_DIR)/../BaseBin/ChOma/include \
+    -I$(THEOS_PROJECT_DIR)/../BaseBin/libroothider/src \
+    -I$(THEOS_PROJECT_DIR)/Frameworks/Preferences.framework/Headers
+
+FFKRW_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-no_adhoc_codesign \
+    -L$(THEOS_PROJECT_DIR)/Dopamine/Dependencies -lgrabkernel2 -lpartial \
+    -F$(THEOS_PROJECT_DIR)/Frameworks -framework Preferences \
+    -F$(FFKRW_BASE_APP)/Frameworks -framework Titan -framework momentarius -framework ClearSword -framework DarkSword \
+    -L$(FFKRW_BASE_APP) -lxpf -lchoma -ljailbreak \
+    -L$(THEOS_PROJECT_DIR)/../.linux-build -lzstd
+
+FFKRW_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/Dopamine/Dopamine.entitlements
+
+include $(THEOS)/makefiles/common.mk
+include $(THEOS)/makefiles/application.mk

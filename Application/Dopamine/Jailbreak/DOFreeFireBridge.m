@@ -218,6 +218,7 @@ typedef struct {
 static const DOKRWTTVariant kDOKRWTTVariants[] = {
     { 36, 3,  8, YES, NO  },
     { 36, 3,  8, NO,  NO  },
+    { 36, 3,  8, NO,  YES },
     { 36, 3, 16, NO,  YES },
     { 36, 3, 16, NO,  NO  },
     { 47, 4,  8, YES, NO  },
@@ -303,6 +304,14 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 - (uint64_t)readPteAt:(uint64_t)addr
 {
     if (DOKRWLooksLikePhysical(addr)) {
+        // Prefer the kernel direct map: physrw is not always installed when
+        // kernel R/W was recovered through the launchd translation path, and a
+        // missing physrw made every candidate walk fail with unresolved TTEP.
+        uint64_t kva = phystokv(addr);
+        if (DOKRWLooksLikeDirectMap(kva)) {
+            uint64_t value = 0;
+            if (kreadbuf(kva, &value, sizeof(value)) == 0) return value;
+        }
         uint64_t value = 0;
         if ([[DOJailbreaker sharedInstance] physreadbuf:addr to:&value size:sizeof(value)] != 0) return 0;
         return value;
@@ -508,7 +517,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     // every entry start that is above the page-zero is a virtual address the
     // process really has mapped, so a candidate table that resolves one of them
     // to a Mach-O header is the right table.
-    uint64_t anchors[20];
+    uint64_t anchors[64];
     int anchorCount = 0;
     anchors[anchorCount++] = 0x100000000ULL;
 
@@ -517,11 +526,11 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     DOKRWLog(@"ff: map 0x%llx pmap 0x%llx hdr 0x%llx nentries=%u", map, pmap, hdr, nentries);
 
     uint64_t entry = kread_ptr(hdr + koffsetof(vm_map_header, first));
-    for (int i = 0; i < 12 && DOKRWLooksLikeKernelPointer(entry) && i < (int)nentries; i++) {
+    for (int i = 0; i < 48 && DOKRWLooksLikeKernelPointer(entry) && i < (int)nentries; i++) {
         uint64_t start = kread64(entry + koffsetof(vm_map_entry, start));
         uint64_t end = kread64(entry + koffsetof(vm_map_entry, end));
         DOKRWLog(@"ff: vme[%d] 0x%llx-0x%llx", i, start, end);
-        if (end > start && start >= 0x100000000ULL && anchorCount < 20) {
+        if (end > start && start >= 0x100000000ULL && anchorCount < 64) {
             anchors[anchorCount++] = start;
         }
         entry = kread_ptr(entry + koffsetof(vm_map_entry, next));

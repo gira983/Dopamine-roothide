@@ -1,16 +1,6 @@
 name: "*** build ipa/tipa file ***"
 
 on:
-  push:
-    branches:
-      - '*'
-    paths-ignore:
-      - ".gitignore"
-  pull_request:
-    branches:
-      - '*'
-    paths-ignore:
-      - ".gitignore"
   workflow_dispatch:
     inputs:
       runner:

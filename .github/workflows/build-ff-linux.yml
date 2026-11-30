@@ -1,0 +1,165 @@
+name: "linux build FFKRW ipa"
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ Stable ]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang lld-18 llvm-18 \
+            libssl-dev libplist-dev libarchive-dev \
+            pkg-config zip unzip git curl make
+
+      - name: Install Theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/theos/sdks"
+          cd "$RUNNER_TEMP/theos/sdks"
+          git sparse-checkout set iPhoneOS16.5.sdk
+
+      - name: Build ldid
+        run: |
+          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
+          make -C "$RUNNER_TEMP/ldid" -j"$(nproc)"
+
+      - name: Install Linux iOS toolchain wrappers
+        run: |
+          BIN="$RUNNER_TEMP/theos/toolchain/Linux/iphone/bin"
+          mkdir -p "$BIN"
+          cat > "$BIN/arm64-apple-darwin14-clang" <<'EOF'
+          #!/bin/sh
+          exec clang -target arm64-apple-ios15.0 "$@"
+          EOF
+          cat > "$BIN/arm64-apple-darwin14-clang++" <<'EOF'
+          #!/bin/sh
+          exec clang++ -target arm64-apple-ios15.0 "$@"
+          EOF
+          cat > "$BIN/arm64-apple-darwin14-ld" <<'EOF'
+          #!/bin/sh
+          case " $* " in *" -arch "*) ;; *) set -- -arch arm64 "$@" ;; esac
+          case " $* " in *" -platform_version "*) ;; *) set -- -platform_version ios 15.0 15.0 "$@" ;; esac
+          exec ld64.lld-18 "$@"
+          EOF
+          cat > "$BIN/arm64-apple-darwin14-lipo" <<'EOF'
+          #!/bin/sh
+          exec llvm-lipo-18 "$@"
+          EOF
+          cat > "$BIN/arm64-apple-darwin14-strip" <<'EOF'
+          #!/bin/sh
+          exec llvm-strip-18 "$@"
+          EOF
+          cat > "$BIN/arm64-apple-darwin14-codesign_allocate" <<'EOF'
+          #!/bin/sh
+          exec /bin/true
+          EOF
+          chmod +x "$BIN"/arm64-apple-darwin14-*
+
+      - name: Download base IPA from the last macOS build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p base
+          RUN_ID=$(gh run list --workflow main.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          test -n "$RUN_ID"
+          gh run download "$RUN_ID" --name FFKRW --dir base
+          IPA="$(find base -maxdepth 1 -name '*.ipa' -print -quit)"
+          test -n "$IPA"
+          mkdir -p base/ipa
+          unzip -q "$IPA" -d base/ipa
+          test -d base/ipa/Payload/FFKRW.app
+
+      - name: Build zstd for iOS arm64
+        run: |
+          git init -q "$RUNNER_TEMP/zstd"
+          cd "$RUNNER_TEMP/zstd"
+          git remote add origin https://github.com/facebook/zstd.git
+          git fetch --depth 1 origin 49bf1d14c8ffc6a25c32667ce878c4148f43ac4f
+          git checkout -q FETCH_HEAD
+          mkdir -p "$GITHUB_WORKSPACE/.linux-build/zstd-obj"
+          for d in common compress decompress dictBuilder; do
+            for f in lib/$d/*.c; do
+              clang -target arm64-apple-ios15.0 \
+                -isysroot "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk" \
+                -O2 -fPIC -Ilib -Ilib/common -Ilib/compress -Ilib/decompress -Ilib/dictBuilder \
+                -c "$f" -o "$GITHUB_WORKSPACE/.linux-build/zstd-obj/$(basename "$f" .c).o"
+            done
+          done
+          llvm-ar-18 rcs "$GITHUB_WORKSPACE/.linux-build/libzstd.a" \
+            "$GITHUB_WORKSPACE"/.linux-build/zstd-obj/*.o
+
+      - name: Prepare BaseBin headers
+        run: |
+          mkdir -p BaseBin/.include
+          cp -a BaseBin/_external/include/. BaseBin/.include/
+          mkdir -p BaseBin/.include/libjailbreak BaseBin/.include/xpf BaseBin/.include/libroothider
+          cp BaseBin/libjailbreak/src/*.h BaseBin/.include/libjailbreak/
+          cp BaseBin/XPF/src/xpf.h BaseBin/.include/xpf/
+          cp -r BaseBin/ChOma/include/choma BaseBin/.include/
+          cp BaseBin/libroothider/src/*.h BaseBin/.include/libroothider/
+
+      - name: Prepare source-tree symlinks
+        run: |
+          mkdir -p Application/Dopamine/AppDelegates
+          ln -sfn "../App Delegates/DOAppDelegate.m" Application/Dopamine/AppDelegates/DOAppDelegate.m
+          ln -sfn "../App Delegates/DOSceneDelegate.m" Application/Dopamine/AppDelegates/DOSceneDelegate.m
+          mkdir -p Application/Frameworks/.include
+          ln -sfn ../Preferences.framework/Headers Application/Frameworks/.include/Preferences
+          find Application/Dopamine -type f \( -name '*.h' -o -name '*.hpp' \) -print0 |
+            while IFS= read -r -d '' f; do
+              d=$(dirname "$f"); b=$(basename "$f")
+              lb=$(printf '%s' "$b" | tr 'A-Z' 'a-z')
+              if [ "$b" != "$lb" ] && [ ! -e "$d/$lb" ]; then ln -s "$b" "$d/$lb"; fi
+            done
+
+      - name: Build app binary
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          export PATH="$RUNNER_TEMP/ldid:$PATH"
+          mv "$THEOS/vendor/include/Preferences" "$THEOS/vendor/include/Preferences.disabled" 2>/dev/null || true
+          mv "$THEOS/vendor/include/IOKit" "$THEOS/vendor/include/IOKit.disabled" 2>/dev/null || true
+          make -C Application -f Makefile.linux -j"$(nproc)" \
+            FFKRW_BASE_APP="$GITHUB_WORKSPACE/base/ipa/Payload/FFKRW.app"
+
+      - name: Sign and package IPA
+        run: |
+          export PATH="$RUNNER_TEMP/ldid:$PATH"
+          APP="$GITHUB_WORKSPACE/base/ipa/Payload/FFKRW.app"
+          BIN="$GITHUB_WORKSPACE/Application/.theos/obj/debug/arm64/FFKRW.app/FFKRW"
+          test -f "$BIN"
+          ldid -S"$GITHUB_WORKSPACE/Application/Dopamine/Dopamine.entitlements" "$BIN"
+          cp "$BIN" "$APP/FFKRW"
+          chmod 755 "$APP/FFKRW"
+          rm -rf "$APP/_CodeSignature"
+          python3 - "$APP/Info.plist" <<'PY'
+          import plistlib, sys
+          p = sys.argv[1]
+          d = plistlib.load(open(p, 'rb'))
+          d['CFBundleShortVersionString'] = '3.0.13-%s' % __import__('os').environ.get('GITHUB_RUN_NUMBER', '0')
+          d['CFBundleVersion'] = __import__('os').environ.get('GITHUB_RUN_NUMBER', '0')
+          plistlib.dump(d, open(p, 'wb'))
+          PY
+          cd "$GITHUB_WORKSPACE/base/ipa"
+          zip -qr "$GITHUB_WORKSPACE/FFKRW-linux-${GITHUB_RUN_NUMBER}.ipa" Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: FFKRW-linux
+          path: ${{ github.workspace }}/FFKRW-linux-${{ github.run_number }}.ipa
