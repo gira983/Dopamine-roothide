@@ -1247,7 +1247,27 @@ int DOKRWHelperMain(const char *socketPath)
     }
     DOKRWLog(@"extmod: pid=%d proc=0x%llx task=0x%llx delta=0x%llx sizeof(proc)=0x%x",
              pid, proc, task, task - proc, ksizeof(proc));
-    proc_rele(proc);
+
+    // task starts with lck_mtx_t (16 bytes) then os_refcnt_t ref_count.
+    // Pin it before proc_rele: dropping the last proc reference can free the
+    // task and its vm_map, and the extmod write that follows would be a UAF.
+    uint32_t ref = kread32(task + 0x10);
+    uint8_t active = 0;
+    kreadbuf(task + 0x14, &active, 1);
+    if (!ref || ref > 0x10000 || !active) {
+        DOKRWLog(@"extmod: task dead/suspicious task=0x%llx ref=%u active=%u",
+                 (unsigned long long)task, ref, active);
+        proc_rele(proc);
+        return 0;
+    }
+    if (kwrite32(task + 0x10, ref + 1) == 0) {
+        proc_rele(proc);
+        return task;
+    }
+    // Pin failed but the task looked alive: leak the proc reference instead
+    // of handing back a pointer that proc_rele could free.
+    DOKRWLog(@"extmod: task pin failed task=0x%llx ref=%u; leaking proc ref",
+             (unsigned long long)task, ref);
     return task;
 }
 
@@ -1473,10 +1493,7 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
         }
 
         NSString *osversion = DOKRWOSVersion();
-        uint64_t proc = proc_find(getpid());
-        if (!proc) return NO;
-        uint64_t task = proc_task(proc);
-        proc_rele(proc);
+        uint64_t task = [self kernelTaskForPid:getpid()];
         if (!task) return NO;
 
         // extmod_statistics is before task_can_transfer_memory_ownership in

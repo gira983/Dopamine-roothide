@@ -119,8 +119,9 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
 {
     DOFreeFireBridge *bridge = [DOFreeFireBridge sharedInstance];
     pid_t pid = [bridge findFreeFirePid];
-    if (bridge.attached && pid <= 0) {
-        DOKRWLog(@"ff: process died, detaching");
+    if (bridge.attached && (pid <= 0 || pid != bridge.attachedPid)) {
+        DOKRWLog(@"ff: process changed (attached %d, current %d), detaching",
+                 bridge.attachedPid, pid);
         [[DOFFGameEngine sharedInstance] stop];
         [[DOESPOverlayView sharedOverlay] hide];
         [bridge detach];

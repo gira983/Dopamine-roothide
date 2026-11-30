@@ -25,8 +25,11 @@ static const char *kUnityFrameworkName = "UnityFramework";
 @interface DOFreeFireBridge ()
 @property (nonatomic, assign) pid_t attachedPid;
 @property (nonatomic, assign) uint64_t targetProc;
+@property (nonatomic, assign) uint64_t targetTask;
+@property (nonatomic, assign) BOOL targetTaskPinned;
 @property (nonatomic, assign) uint64_t unityBase;
 @property (nonatomic, assign) uint64_t resolvedTtep;
+@property (nonatomic, assign) int resolvedVariant;
 @end
 
 @implementation DOFreeFireBridge
@@ -47,8 +50,11 @@ static const char *kUnityFrameworkName = "UnityFramework";
         _attached = NO;
         _attachedPid = 0;
         _targetProc = 0;
+        _targetTask = 0;
+        _targetTaskPinned = NO;
         _unityBase = 0;
         _resolvedTtep = 0;
+        _resolvedVariant = -1;
         _espEnabled = NO;
         _espShowBoxes = YES;
         _espShowLines = YES;
@@ -185,8 +191,8 @@ typedef struct {
 } DOKRWTTLevel;
 
 static const DOKRWTTLevel kDOKRWTT16K[4] = {
-    { 0x00007fffffffffffull, 47, 0x0000800000000000ull, 0 },
-    { 0x0000000fffffffffull, 36, 0x0000007000000000ull, 0 },
+    { 0x00007fffffffffffull, 47, 0x0001800000000000ull, 0 },
+    { 0x0000000fffffffffull, 36, 0x0000007ff0000000ull, 0 },
     { 0x0000000001ffffffull, 25, 0x0000000ffe000000ull, 0 },
     { 0x0000000000003fffull, 14, 0x0000000001ffc000ull, 2 },
 };
@@ -197,6 +203,28 @@ static const DOKRWTTLevel kDOKRWTT4K[4] = {
     { 0x00000000001fffffull, 21, 0x000000003fe00000ull, 0 },
     { 0x0000000000000fffull, 12, 0x00000000001ff000ull, 2 },
 };
+
+typedef struct {
+    int firstShift;
+    int nlevels;
+    int stride;
+    BOOL alignRoot;
+    BOOL rawRoot;
+} DOKRWTTVariant;
+
+// XNU pmap roots are not uniform: 16K kernels use a 3-level L1 root, some
+// builds expose a tt_entry array with 16-byte entries, and PPL may hand back
+// a raw physical root. Try the known layouts and remember the one that works.
+static const DOKRWTTVariant kDOKRWTTVariants[] = {
+    { 36, 3,  8, YES, NO  },
+    { 36, 3,  8, NO,  NO  },
+    { 36, 3, 16, NO,  YES },
+    { 36, 3, 16, NO,  NO  },
+    { 47, 4,  8, YES, NO  },
+    { 47, 4, 16, NO,  NO  },
+    { 25, 2,  8, YES, NO  },
+};
+static const int kDOKRWTTVariantCount = (int)(sizeof(kDOKRWTTVariants) / sizeof(kDOKRWTTVariants[0]));
 
 #define DOKRW_TTE_VALID      0x1ull
 #define DOKRW_TTE_TYPE_MASK  0x2ull
@@ -272,17 +300,88 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     return 0;
 }
 
+- (uint64_t)readPteAt:(uint64_t)addr
+{
+    if (DOKRWLooksLikePhysical(addr)) {
+        uint64_t kva = phystokv(addr);
+        if (!DOKRWLooksLikeDirectMap(kva)) return 0;
+        uint64_t value = 0;
+        if (kreadbuf(kva, &value, sizeof(value)) != 0) return 0;
+        return value;
+    }
+    if (!DOKRWLooksLikeDirectMap(addr)) return 0;
+    uint64_t value = 0;
+    if (kreadbuf(addr, &value, sizeof(value)) != 0) return 0;
+    return value;
+}
+
+- (uint64_t)translateVariant:(int)variant root:(uint64_t)root va:(uint64_t)va
+{
+    if (variant < 0 || variant >= kDOKRWTTVariantCount) return 0;
+    const DOKRWTTVariant *v = &kDOKRWTTVariants[variant];
+
+    uint64_t base = root;
+    if (v->alignRoot && DOKRWLooksLikeKernelPointer(base)) base &= ~0x3fffull;
+
+    for (int lvl = 0; lvl < v->nlevels; lvl++) {
+        int shift = v->firstShift - lvl * 11;
+        uint64_t idx = (va >> shift) & 0x7ffull;
+        uint64_t desc = [self readPteAt:base + idx * (uint64_t)v->stride];
+        if (!desc) return 0;
+
+        if (lvl == 0 && v->rawRoot) {
+            uint64_t next = desc & ~0x3fffull;
+            if (!DOKRWLooksLikePhysical(next)) return 0;
+            base = next;
+            continue;
+        }
+
+        if ((desc & 3) == 1) {
+            uint64_t mask = (1ull << shift) - 1;
+            uint64_t pa = (desc & ~mask) | (va & mask);
+            return DOKRWLooksLikePhysical(pa) ? pa : 0;
+        }
+        if ((desc & 3) != 3) return 0;
+
+        uint64_t next = desc & ~0x3fffull;
+        if (!DOKRWLooksLikePhysical(next)) return 0;
+        if (lvl == v->nlevels - 1) {
+            uint64_t pa = next | (va & 0x3fffull);
+            return DOKRWLooksLikePhysical(pa) ? pa : 0;
+        }
+        base = next;
+    }
+    return 0;
+}
+
 - (uint64_t)translateAnyGeometry:(uint64_t)root va:(uint64_t)va
 {
-    uint64_t pa = [self translate:root va:va levels:kDOKRWTT16K];
-    if (pa) return pa;
-    return [self translate:root va:va levels:kDOKRWTT4K];
+    if (self.resolvedVariant >= 0 && self.resolvedVariant < kDOKRWTTVariantCount) {
+        uint64_t pa = [self translateVariant:self.resolvedVariant root:root va:va];
+        if (pa) return pa;
+    }
+    for (int i = 0; i < kDOKRWTTVariantCount; i++) {
+        if (i == self.resolvedVariant) continue;
+        uint64_t pa = [self translateVariant:i root:root va:va];
+        if (pa) {
+            if (self.resolvedVariant != i) {
+                DOKRWLog(@"ff: page-table variant %d selected (shift=%d levels=%d stride=%d raw=%d)",
+                         i, kDOKRWTTVariants[i].firstShift,
+                         kDOKRWTTVariants[i].nlevels,
+                         kDOKRWTTVariants[i].stride,
+                         kDOKRWTTVariants[i].rawRoot ? 1 : 0);
+                self.resolvedVariant = i;
+            }
+            return pa;
+        }
+    }
+    return 0;
 }
 
 - (BOOL)ttepCandidate:(uint64_t)candidate translates:(uint64_t)va
 {
     BOOL physical = (candidate & 0xf000000000000000ULL) == 0;
-    if (physical ? !DOKRWLooksLikePhysical(candidate) : !DOKRWLooksLikeKernelPointer(candidate)) return NO;
+    if (physical ? !DOKRWLooksLikePhysical(candidate) : !DOKRWLooksLikeDirectMap(candidate)) return NO;
     uint64_t pa = [self translateAnyGeometry:candidate va:va];
     if (!pa) return NO;
     uint64_t kva = phystokv(pa);
@@ -371,7 +470,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     if (!self.targetProc) return 0;
     if (self.resolvedTtep) return self.resolvedTtep;
 
-    uint64_t task = proc_task(self.targetProc);
+    uint64_t task = self.targetTask ?: proc_task(self.targetProc);
     if (!task) return 0;
 
     uint64_t map = kread_ptr(task + koffsetof(task, map));
@@ -505,7 +604,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 // No fixed task offset is kept: the heuristic is self-validating.
 - (uint64_t)scanForImageViaDyldInfo:(const char *)imageName {
     if (!self.targetProc) return 0;
-    uint64_t task = proc_task(self.targetProc);
+    uint64_t task = self.targetTask ?: proc_task(self.targetProc);
     if (!task) return 0;
 
     uint8_t buf[0x800];
@@ -562,7 +661,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     uint64_t found = 0;
     int checked = 0;
 
-    uint64_t task = proc_task(self.targetProc);
+    uint64_t task = self.targetTask ?: proc_task(self.targetProc);
     if (!task) return 0;
     uint64_t map = kread_ptr(task + koffsetof(task, map));
     if (!map) return 0;
@@ -596,7 +695,13 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 
 - (NSError *)attachWithError:(NSError **)error
 {
-    if (self.attached) return nil;
+    if (self.attached) {
+        pid_t current = [self findFreeFirePid];
+        if (current > 0 && current == self.attachedPid) return nil;
+        DOKRWLog(@"ff: attached pid %d is gone (current %d), re-attaching",
+                 self.attachedPid, current);
+        [self detach];
+    }
 
     DOJailbreaker *krw = [DOJailbreaker sharedInstance];
     if (!krw.kernelRWReady) {
@@ -615,9 +720,6 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     }
     DOKRWLog(@"ff: found FreeFire pid=%d", pid);
 
-    BOOL zeroed = [krw zeroExtmodStatisticsForPid:pid];
-    DOKRWLog(@"ff: extmod zero target=%@", zeroed ? @"yes" : @"no");
-
     uint64_t ffProc = proc_find(pid);
     if (!ffProc) {
         if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:3
@@ -626,15 +728,51 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
         return *error;
     }
 
+    uint64_t ffTask = proc_task(ffProc);
+    if (!ffTask) {
+        if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:3
+            userInfo:@{NSLocalizedDescriptionKey : @"FreeFire task is not available."}];
+        return *error;
+    }
+
+    // task starts with lck_mtx_t (16 bytes), then os_refcnt_t ref_count at
+    // +0x10. Pin one reference so the task and its vm_map cannot be freed
+    // while ESP reads run. Never decrement: a non-atomic dec can free a live
+    // task, and leaking one ref per attach is harmless.
+    uint32_t refCount = kread32(ffTask + 0x10);
+    uint8_t taskActive = 0;
+    kreadbuf(ffTask + 0x14, &taskActive, 1);
+    if (!refCount || refCount > 0x10000 || !taskActive) {
+        DOKRWLog(@"ff: task dead/suspicious task=0x%llx ref=%u active=%u",
+                 (unsigned long long)ffTask, refCount, taskActive);
+        if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:3
+            userInfo:@{NSLocalizedDescriptionKey : @"FreeFire task is exiting; retry after the game is stable."}];
+        return *error;
+    }
+    if (kwrite32(ffTask + 0x10, refCount + 1) == 0) {
+        self.targetTaskPinned = YES;
+        DOKRWLog(@"ff: task 0x%llx pinned ref %u -> %u",
+                 (unsigned long long)ffTask, refCount, refCount + 1);
+    } else {
+        DOKRWLog(@"ff: task pin failed for 0x%llx ref=%u",
+                 (unsigned long long)ffTask, refCount);
+    }
+
     self.targetProc = ffProc;
+    self.targetTask = ffTask;
     self.attachedPid = pid;
     self.resolvedTtep = 0;
+    self.resolvedVariant = -1;
+
+    BOOL zeroed = [krw zeroExtmodStatisticsForPid:pid];
+    DOKRWLog(@"ff: extmod zero target=%@", zeroed ? @"yes" : @"no");
 
     // Sanity check: the pmap walk must be able to read the target's memory
     // before we report a successful attach.
     uint64_t probeTtep = [self targetTtep];
     if (!probeTtep) {
         self.targetProc = 0;
+        self.targetTask = 0;
         self.attachedPid = 0;
         if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:4
             userInfo:@{NSLocalizedDescriptionKey : @"Failed to resolve the target page tables."}];
@@ -645,6 +783,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     if (!base) base = [self scanForImageNamed:kUnityFrameworkName];
     if (base == 0) {
         self.targetProc = 0;
+        self.targetTask = 0;
         self.attachedPid = 0;
         if (error) *error = [NSError errorWithDomain:@"DOFreeFireBridge" code:5
             userInfo:@{NSLocalizedDescriptionKey : @"UnityFramework base not found in FreeFire regions."}];
@@ -668,8 +807,11 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
     _attached = NO;
     _attachedPid = 0;
     _targetProc = 0;
+    _targetTask = 0;
+    _targetTaskPinned = NO;
     _unityBase = 0;
     _resolvedTtep = 0;
+    _resolvedVariant = -1;
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
 }
