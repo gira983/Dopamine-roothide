@@ -10,18 +10,6 @@
 NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridgeAttachDidChange";
 
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
-#ifndef PMAP_TT_L1_LEVEL
-#define PMAP_TT_L1_LEVEL 0x1
-#endif
-#ifndef PMAP_TT_L3_LEVEL
-#define PMAP_TT_L3_LEVEL 0x3
-#endif
-#ifndef ARM_TTE_TABLE_MASK
-#define ARM_TTE_TABLE_MASK 0x0000fffffffff000ull
-#endif
-#ifndef ARM_TTE_PA_MASK
-#define ARM_TTE_PA_MASK    0x0000fffffffff000ull
-#endif
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
 #ifndef PROC_ALL_PIDS
@@ -184,7 +172,35 @@ static const char *kUnityFrameworkName = "UnityFramework";
 // wild one panics the kernel. Instead take every pointer-shaped word out of the
 // pmap, normalise it to a kernel virtual address, walk the target page tables
 // with kernel reads only, and keep the candidate that resolves the target's own
-// Mach-O header. Reads go through kreadbuf, so a wrong candidate simply fails.
+// Mach-O header.
+
+// Geometry is architectural, not per-device. kconstant(ARM_TT_L1_INDEX_MASK) is
+// zero when the boot constants do not carry it, and then every walk silently
+// fails, so the tables below are spelled out.
+typedef struct {
+    uint64_t offMask;
+    uint64_t shift;
+    uint64_t indexMask;
+    uint64_t typeBlock;
+} DOKRWTTLevel;
+
+static const DOKRWTTLevel kDOKRWTT16K[4] = {
+    { 0x00007fffffffffffull, 47, 0x0000800000000000ull, 0 },
+    { 0x0000000fffffffffull, 36, 0x0000007000000000ull, 0 },
+    { 0x0000000001ffffffull, 25, 0x0000000ffe000000ull, 0 },
+    { 0x0000000000003fffull, 14, 0x0000000001ffc000ull, 2 },
+};
+
+static const DOKRWTTLevel kDOKRWTT4K[4] = {
+    { 0x0000007fffffffffull, 39, 0x0000ff8000000000ull, 0 },
+    { 0x000000003fffffffull, 30, 0x0000003fc0000000ull, 0 },
+    { 0x00000000001fffffull, 21, 0x000000003fe00000ull, 0 },
+    { 0x0000000000000fffull, 12, 0x00000000001ff000ull, 2 },
+};
+
+#define DOKRW_TTE_VALID      0x1ull
+#define DOKRW_TTE_TYPE_MASK  0x2ull
+#define DOKRW_TTE_ADDR_MASK  0x0000fffffffff000ull
 
 static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
 {
@@ -197,37 +213,56 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
     return value >= 0x800000000ULL && value < 0x1000000000ULL;
 }
 
-- (uint64_t)safeTranslateTtep:(uint64_t)ttep va:(uint64_t)va
+// The kernel direct map sits just above the kernel base. Anything outside that
+// window is an unmapped kernel address, and the socket kread faults on those, so
+// they must never reach it.
+static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 {
-    uint64_t base = ttep;
-    for (uint64_t level = PMAP_TT_L1_LEVEL; level <= PMAP_TT_L3_LEVEL; level++) {
-        struct tt_level *lvl = &arm_tt_level[level];
+    return value >= 0xfffffff000000000ULL && value < 0xfffffff200000000ULL;
+}
+
+// Walks the page tables with kernel reads only. A wrong table simply fails here;
+// nothing is ever handed to a primitive that maps raw physical pages.
+- (uint64_t)translate:(uint64_t)root va:(uint64_t)va levels:(const DOKRWTTLevel *)levels
+{
+    uint64_t base = root;
+    for (int level = 1; level <= 3; level++) {
+        const DOKRWTTLevel *lvl = &levels[level];
         uint64_t index = (va & lvl->indexMask) >> lvl->shift;
         uint64_t entryVA = base + index * sizeof(uint64_t);
         if (!DOKRWLooksLikeKernelPointer(entryVA)) return 0;
 
         uint64_t entry = 0;
         if (kreadbuf(entryVA, &entry, sizeof(entry)) != 0) return 0;
-        if ((entry & lvl->validMask) != lvl->validMask) return 0;
+        if ((entry & DOKRW_TTE_VALID) != DOKRW_TTE_VALID) return 0;
 
-        if ((entry & lvl->typeMask) == lvl->typeBlock) {
-            uint64_t pa = (entry & ARM_TTE_PA_MASK & ~lvl->offMask) | (va & lvl->offMask);
+        if ((entry & DOKRW_TTE_TYPE_MASK) == lvl->typeBlock) {
+            uint64_t pa = (entry & DOKRW_TTE_ADDR_MASK & ~lvl->offMask) | (va & lvl->offMask);
             return DOKRWLooksLikePhysical(pa) ? pa : 0;
         }
 
-        uint64_t next = phystokv(entry & ARM_TTE_TABLE_MASK);
-        if (!DOKRWLooksLikeKernelPointer(next)) return 0;
+        uint64_t next = phystokv(entry & DOKRW_TTE_ADDR_MASK);
+        if (!DOKRWLooksLikeDirectMap(next)) return 0;
         base = next;
     }
     return 0;
 }
 
+- (uint64_t)translateAnyGeometry:(uint64_t)root va:(uint64_t)va
+{
+    uint64_t pa = [self translate:root va:va levels:kDOKRWTT16K];
+    if (pa) return pa;
+    return [self translate:root va:va levels:kDOKRWTT4K];
+}
+
 - (BOOL)ttepCandidate:(uint64_t)candidate translates:(uint64_t)va
 {
     if (!DOKRWLooksLikeKernelPointer(candidate)) return NO;
-    uint64_t pa = [self safeTranslateTtep:candidate va:va];
+    uint64_t pa = [self translateAnyGeometry:candidate va:va];
     if (!pa) return NO;
-    return physread32(pa) == 0xfeedfacf;
+    uint64_t kva = phystokv(pa);
+    if (!DOKRWLooksLikeDirectMap(kva)) return NO;
+    return kread32(kva) == 0xfeedfacf;
 }
 
 - (uint64_t)resolveTtepForPmap:(uint64_t)pmap
@@ -235,6 +270,11 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
     // Every 64-bit app is loaded at 0x100000000 and starts with MH_MAGIC_64, so
     // the target's own text page is a translation anchor we can check.
     const uint64_t anchor = 0x100000000ULL;
+
+    DOKRWLog(@"ff: geometry page=0x%llx physBase=0x%llx virtBase=0x%llx selfTextPA=0x%llx",
+             (uint64_t)vm_real_kernel_page_size,
+             (uint64_t)kconstant(physBase), (uint64_t)kconstant(virtBase),
+             (uint64_t)kvtophys(anchor));
 
     uint64_t words[32] = {0};
     if (kreadbuf(pmap, words, sizeof(words)) != 0) {
@@ -313,20 +353,48 @@ static BOOL DOKRWLooksLikePhysical(uint64_t value)
     return ttep;
 }
 
+// Target access goes through the kernel direct map: translate the target page,
+// turn the physical address into a kernel virtual one and use the socket
+// kread/kwrite. physrw is not involved, so a fresh exploit and a stash recovery
+// behave the same.
+- (int)ffCopy:(uint64_t)va buffer:(void *)buffer length:(size_t)len write:(BOOL)write
+{
+    uint64_t ttep = [self targetTtep];
+    if (!ttep) return -1;
+
+    uint8_t *bytes = (uint8_t *)buffer;
+    size_t pageSize = vm_real_kernel_page_size ? vm_real_kernel_page_size : 0x4000;
+    size_t done = 0;
+    while (done < len) {
+        uint64_t cur = va + done;
+        size_t pageOff = (size_t)(cur & (pageSize - 1));
+        size_t chunk = MIN(len - done, pageSize - pageOff);
+
+        uint64_t pa = [self translateAnyGeometry:ttep va:cur];
+        if (!pa) {
+            DOKRWLog(@"ff: translate failed for 0x%llx", cur);
+            return -1;
+        }
+        uint64_t kva = phystokv(pa);
+        if (!DOKRWLooksLikeDirectMap(kva)) return -1;
+
+        int r = write ? kwritebuf(kva, &bytes[done], chunk) : kreadbuf(kva, &bytes[done], chunk);
+        if (r != 0) return -1;
+        done += chunk;
+    }
+    return 0;
+}
+
 - (int)ffRead:(uint64_t)va into:(void *)outData length:(size_t)len
 {
     if (!self.targetProc || !outData || len == 0) return -1;
-    uint64_t ttep = [self targetTtep];
-    if (!ttep) return -1;
-    return vreadbuf(ttep, (const void *)va, outData, len);
+    return [self ffCopy:va buffer:outData length:len write:NO];
 }
 
 - (int)ffWrite:(uint64_t)va from:(const void *)data length:(size_t)len
 {
     if (!self.targetProc || !data || len == 0) return -1;
-    uint64_t ttep = [self targetTtep];
-    if (!ttep) return -1;
-    return vwritebuf(ttep, (void *)va, data, len);
+    return [self ffCopy:va buffer:(void *)data length:len write:YES];
 }
 
 // ------------------------------------------------- Mach-O install-name check
