@@ -10,24 +10,18 @@
 NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridgeAttachDidChange";
 
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
-extern uint64_t phystokv(uint64_t pa);
-extern uint32_t physread32(uint64_t pa);
-
-struct tt_level {
-    uint64_t offMask;
-    uint64_t shift;
-    uint64_t indexMask;
-    uint64_t validMask;
-    uint64_t typeMask;
-    uint64_t typeBlock;
-};
-
-extern struct tt_level arm_tt_level[4];
-
+#ifndef PMAP_TT_L1_LEVEL
 #define PMAP_TT_L1_LEVEL 0x1
+#endif
+#ifndef PMAP_TT_L3_LEVEL
 #define PMAP_TT_L3_LEVEL 0x3
+#endif
+#ifndef ARM_TTE_TABLE_MASK
 #define ARM_TTE_TABLE_MASK 0x0000fffffffff000ull
+#endif
+#ifndef ARM_TTE_PA_MASK
 #define ARM_TTE_PA_MASK    0x0000fffffffff000ull
+#endif
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 
 #ifndef PROC_ALL_PIDS
