@@ -249,17 +249,18 @@ typedef struct GameOffsets {
 /** Active offset table for selected game (never NULL). */
 const GameOffsets *GameOffsetsCurrent(void);
 
-/** Re-read SelectedGameId prefs and switch table + process name. Call on Home select and HUD/ESP start. */
+/** Select the single FreeFire offset table. Call on Home select and HUD/ESP start. */
 void GameOffsetsReload(void);
 
-/** "ff" or "ffmax" (default "ff"). */
+/** Always "ff": FreeFire MAX support was removed. */
 #ifdef __OBJC__
 NSString *GameTargetSelectedId(void);
 void GameTargetSetSelectedId(NSString *gameId);
 #endif
 
-/** Process p_comm: FreeFire | FreeFireMAX */
+/** Process p_comm: FreeFire. */
 const char *GameTargetProcessName(void);
+/** Always false; kept for API compatibility. */
 bool GameTargetIsMax(void);
 bool GameTargetIsRunning(void);
 int GameTargetProcessPid(void);

@@ -12,6 +12,7 @@ NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridg
 
 extern int proc_listpids(uint32_t type, uint32_t typeinfo, void *buffer, int buffersize);
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
+extern void lara_offsets_init(void);
 
 #ifndef PROC_ALL_PIDS
 #define PROC_ALL_PIDS 1
@@ -499,6 +500,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 {
     if (!self.targetProc) return 0;
     if (self.resolvedTtep) return self.resolvedTtep;
+    lara_offsets_init();
 
     uint64_t task = self.targetTask ?: proc_task(self.targetProc);
     if (!task) return 0;

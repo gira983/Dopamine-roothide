@@ -37,6 +37,18 @@ void lara_offsets_init(void) {
     off_inpcb_inp_depend6_inp6_icmp6filt = 0;
     off_inpcb_inp_depend6_inp6_chksum = 0;
     sizeof_ipc_entry = 0x10;
+    // xnu-8796 (iOS 16.6) vm structures; the upstream lara offsets.m carries
+    // the same values and the in-app vm_map walk already uses them.
+    off_vm_map_hdr = 0x10;
+    off_vm_map_header_nentries = 0x20;
+    off_vm_map_entry_links_next = 0x8;
+    off_vm_map_entry_vme_object_or_delta = 0x3c;
+    off_vm_map_entry_vme_alias = 0x40;
+    off_vm_map_header_links_next = 0x8;
+    off_vm_object_vo_un1_vou_size = 0x18;
+    off_vm_object_ref_count = 0x28;
+    off_vm_named_entry_backing_copy = 0x10;
+    off_vm_named_entry_size = 0x20;
 }
 
 #pragma mark - offset storage

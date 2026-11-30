@@ -1,12 +1,8 @@
 #import "DOFFGameOffsets.h"
-#import "DOFFOffsetMax.h"
 #import "DOFreeFireBridge.h"
 
 #include <string.h>
 
-static NSString *const kSelectedGameIdKey = @"SelectedGameId";
-static NSString *const kGameIdFF = @"ff";
-static NSString *const kGameIdFFMax = @"ffmax";
 
 // Free Fire THG — from D:\Download\dump ff thg (current season)
 // TypeInfo (script.json, 1.134.1): GameFacade 0xBB4D150, IILKFCMKIBG(AimAssist) 0xBB4E780, GameVarDef 0xBB4D1F8
@@ -203,233 +199,31 @@ static const GameOffsets kOffsetsFF = {
     .RuntimeWeapon = 0x17E8, // 1.132.1: Player.FCKONEHNLHP
 };
 
-// Free Fire MAX — values from offsetmax.h (clone of FF until user patches)
-static const GameOffsets kOffsetsFFMax = {
-    .GameFacadeTypeInfo = MAX_kGameFacadeTypeInfo,
-    .TypeInfoStatics = MAX_kTypeInfoStatics,
-    .CurrentGame = MAX_kCurrentGame,
-    .CurrentMatchGame = MAX_kCurrentMatchGame,
-    .Match = MAX_kMatch,
-    .MatchLocalPlayer = MAX_kMatchLocalPlayer,
-    .MatchGameSceneLoaded = MAX_kMatchGameSceneLoaded,
-    .CameraControllerManager = MAX_kCameraControllerManager,
-    .MainCamera = MAX_kMainCamera,
-    .CameraInner = MAX_kCameraInner,
-    .ViewMatrixOff = MAX_kViewMatrixOff,
-    .ProjMatrixOff = MAX_kProjMatrixOff,
-    .BodyPartTransNode = MAX_kBodyPartTransNode,
-    .HeadNode = MAX_kHeadNode,
-    .HipNode = MAX_kHipNode,
-    .LeftAnkleNode = MAX_kLeftAnkleNode,
-    .RightAnkleNode = MAX_kRightAnkleNode,
-    .RightToeNode = MAX_kRightToeNode,
-    .LeftToeNode = MAX_kLeftToeNode,
-    .LeftShoulderNode = MAX_kLeftShoulderNode,
-    .RightShoulderNode = MAX_kRightShoulderNode,
-    .NeckNode = MAX_kNeckNode,
-    .ChestNode = MAX_kChestNode,
-    .SpineNode = MAX_kSpineNode,
-    .LeftHandNode = MAX_kLeftHandNode,
-    .RightHandNode = MAX_kRightHandNode,
-    .LeftElbowNode = MAX_kLeftElbowNode,
-    .RightElbowNode = MAX_kRightElbowNode,
-    .PlayerIDStruct = MAX_kPlayerIDStruct,
-    .PlayerID = MAX_kPlayerID,
-    .UserID = MAX_kUserID,
-    .IsClientBot = MAX_kIsClientBot,
-    .IsDead = MAX_kIsDead,
-    .EntityRecycled = MAX_kEntityRecycled,
-    .EntityNeedUpdate = MAX_kEntityNeedUpdate,
-    .DataPool = MAX_kDataPool,
-    .DataPoolInner = MAX_kDataPoolInner,
-    .DataPoolEntriesBase = MAX_kDataPoolEntriesBase,
-    .DataPoolEntryStride = MAX_kDataPoolEntryStride,
-    .DataPoolValue = MAX_kDataPoolValue,
-    .AimRotation = MAX_kAimRotation,
-    .AimRotationAux = MAX_kAimRotationAux,
-    .CurrentAimRotation = MAX_kCurrentAimRotation,
-    .CallSetAimRotationCount = MAX_kCallSetAimRotationCount,
-    .UserControlHandler = MAX_kUserControlHandler, // TH 0x4D0 + 8 = 0x4D8
-    .AimSampleX = 0xA0, // UserControlHandler object layout — same as TH
-    .AimSampleY = 0xA8,
-    .AimSampleHead = 0xB0,
-    .AimSampleFilled = 0xB4,
-    .AimSampleTickCounter = 0xB8,
-    .AimAssistTypeInfo = MAX_kAimAssistTypeInfo,
-    .AaStaticKnolgmjlcef = MAX_kAaStaticKnolgmjlcef,
-    .AaStaticNfkcllpalej = MAX_kAaStaticNfkcllpalej,
-    .GameVarDefTypeInfo = MAX_kGameVarDefTypeInfo,
-    .GvdEnableCheckBuf = MAX_kGvdEnableCheckBuf,
-    .GvdEnableAimInputSample = MAX_kGvdEnableAimInputSample,
-    .GvdAimInputSampleCount = MAX_kGvdAimInputSampleCount,
-    .GvdAimInputSampleIntervalTick = MAX_kGvdAimInputSampleIntervalTick,
-    .GvdEnableInternalSetRotation = MAX_kGvdEnableInternalSetRotation,
-    .GvdRotationPlan = MAX_kGvdRotationPlan,
-    .CheckBufPending = 0x62C, // TH 0x624 + MAX mid-field +8 (AimRot 0x61c→0x624 bool, Aux 0x630)
-    .AimAssistPtr = MAX_kAimAssistPtr,
-    .AimAssistIceWallPtr = MAX_kAimAssistIceWallPtr,
-    .EAimAssistMode = MAX_kEAimAssistMode,
-    .PlayerAnimComponent = MAX_kPlayerAnimComponent,
-    .PlayerAttributes = MAX_kPlayerAttributes,
-    .RunSpeedUpScale = MAX_kRunSpeedUpScale,
-    .IsFiring = MAX_kIsFiring,
-    .IsPrepareAttack = MAX_kIsPrepareAttack,
-    .LastFireBtnDownTime = MAX_kLastFireBtnDownTime,
-    .LastPlayBulletTrackEffectTime = MAX_kLastPlayBulletTrackEffectTime,
-    .LastSmartFireTime = MAX_kLastSmartFireTime,
-    .VisibleObj = MAX_kVisibleObj,
-    .VisibleObjFlags = MAX_kVisibleObjFlags,
-    .ISVisibleCamera = MAX_kISVisibleCamera,
-    .ISVisibleDynamicPVS = MAX_kISVisibleDynamicPVS,
-    .ISVisibleFPPMask = MAX_kISVisibleFPPMask,
-    .MainCameraTransform = MAX_kMainCameraTransform,
-    .MyPhysXData = MAX_kMyPhysXData,
-    .PhxNpeononogeo = MAX_kPhxNpeononogeo,
-    .GhgState = MAX_kGhgState,
-    .Knocked = MAX_kKnocked,
-    .BeingRescuredState = MAX_kBeingRescuredState,
-    .MatchPlayerDict = MAX_kMatchPlayerDict,
-    .DictEntries = MAX_kDictEntries,
-    .DictCount = MAX_kDictCount,
-    .Il2CppArrayMaxLength = MAX_kIl2CppArrayMaxLength,
-    .Il2CppArrayItems = MAX_kIl2CppArrayItems,
-    .DictEntryStrideBytePlayer = MAX_kDictEntryStrideBytePlayer,
-    .DictEntryValueOffByte = MAX_kDictEntryValueOffByte,
-    .TransformInner = MAX_kTransformInner,
-    .TransformMatrix = MAX_kTransformMatrix,
-    .TransformIndex = MAX_kTransformIndex,
-    .MatrixList = MAX_kMatrixList,
-    .MatrixIndices = MAX_kMatrixIndices,
-    .Nickname = MAX_kNickname,
-    .StringFirstChar = MAX_kStringFirstChar,
-    .ActiveWeapon = MAX_kActiveWeapon,
-    .WeaponID = MAX_kWeaponID,
-    .WeaponCategory = MAX_kWeaponCategory,
-    .WeaponHolder = MAX_kWeaponHolder,
-    .HolderActiveWeapon = MAX_kHolderActiveWeapon,
-    .WeaponRepItem = MAX_kWeaponRepItem,
-    .SwitchWeaponTime = MAX_kSwitchWeaponTime,
-    .PreSwitchWeaponTime = MAX_kPreSwitchWeaponTime,
-    .PostSwitchWeaponTime = MAX_kPostSwitchWeaponTime,
-    .NicknameDisplay = MAX_kNicknameDisplay,
-    .HitObjectInfo = MAX_kHitObjectInfo,
-    .HitObjectInfoAlt = MAX_kHitObjectInfoAlt,
-    .HitObjectDir = MAX_kHitObjectDir,
-    .HitObjectOrigin = MAX_kHitObjectOrigin,
-    .FollowCameraObj = MAX_kFollowCameraObj,
-    .FollowCameraDistance = MAX_kFollowCameraDistance,
-    .VehicleIAmIn = MAX_kVehicleIAmIn,
-    .LevelStropIAmOn = MAX_kLevelStropIAmOn,
-    .RootNode = MAX_kRootNode,
-    .PlayerTransform = MAX_kPlayerTransform,
-    .LastAimingTargetFromWeapon = MAX_kLastAimingTargetFromWeapon,
-    .BaseGameUIScene = MAX_kBaseGameUIScene,
-    .UIInGameScenePrepareCtrl = MAX_kUIInGameScenePrepareCtrl,
-    .UIInGameSceneQuickUseMedkit = MAX_kUIInGameSceneQuickUseMedkit,
-    .PrepTimerStartTime = MAX_kPrepTimerStartTime,
-    .PrepTimerTotalTime = MAX_kPrepTimerTotalTime,
-    .PrepTimerContextType = MAX_kPrepTimerContextType,
-    .PrepTimerStage1Time = MAX_kPrepTimerStage1Time,
-    .PrepTimerIsFinished = MAX_kPrepTimerIsFinished,
-    .PrepTimerProgressSpeed = MAX_kPrepTimerProgressSpeed,
-    .PrepTimerProgressRate = MAX_kPrepTimerProgressRate,
-    .PlayerPrepTimerType = MAX_kPlayerPrepTimerType,
-    .PlayerNetPrepDuration = MAX_kPlayerNetPrepDuration,
-    .PlayerNetPrepType = MAX_kPlayerNetPrepType,
-    .PlayerNetPrepFloatA = MAX_kPlayerNetPrepFloatA,
-    .PlayerNetPrepFloatB = MAX_kPlayerNetPrepFloatB,
-    .PlayerIsCuring = MAX_kPlayerIsCuring,
-    .PlayerIsPreparing = MAX_kPlayerIsPreparing,
-    .PlayerIsEating = MAX_kPlayerIsEating,
-    .PlayerIsRepairing = MAX_kPlayerIsRepairing,
-    .PlayerNetPrepFloatC = MAX_kPlayerNetPrepFloatC,
-    .PlayerNetPrepFloatD = MAX_kPlayerNetPrepFloatD,
-    .WeaponConsumableCsv = MAX_kWeaponConsumableCsv,
-    .WeaponConsumableCsvFloatA = MAX_kWeaponConsumableCsvFloatA,
-    .WeaponConsumableCsvFloatB = MAX_kWeaponConsumableCsvFloatB,
-    .WeaponConsumableCsvFloatC = MAX_kWeaponConsumableCsvFloatC,
-    .WeaponRepairRepItem = MAX_kWeaponRepairRepItem,
-    .WeaponFirstAidRepItem = MAX_kWeaponFirstAidRepItem,
-    .WeaponInhalerRepItem = MAX_kWeaponInhalerRepItem,
-    .UGCFirstAidDuration = MAX_kUGCFirstAidDuration,
-    .UGCFirstAidPretime = MAX_kUGCFirstAidPretime,
-    .UGCRepairPreTime = MAX_kUGCRepairPreTime,
-    .RepFireInterval = MAX_kRepFireInterval,
-    .RepRepeatFireInterval = MAX_kRepRepeatFireInterval,
-    .RepScatterNum = MAX_kRepScatterNum,
-    .RepScatterMax = MAX_kRepScatterMax,
-    .RepScatterSpeed = MAX_kRepScatterSpeed,
-    .RepScatterRecoverSpeed = MAX_kRepScatterRecoverSpeed,
-    .RepScatterMove = MAX_kRepScatterMove,
-    .AttrsBuffWeaponScatterScale = MAX_kAttrsBuffWeaponScatterScale,
-    .AttrsBuffEcaWeaponScatterScale = MAX_kAttrsBuffEcaWeaponScatterScale,
-    .AttrsBuffEcaIgnoreWeaponScatter = MAX_kAttrsBuffEcaIgnoreWeaponScatter,
-    .AttrsReloadNoConsumeAmmo = MAX_kAttrsReloadNoConsumeAmmo,
-    .AttrsShootNoReload = MAX_kAttrsShootNoReload,
-    .AttrsFireIntervalScale = MAX_kAttrsFireIntervalScale,
-    .AttrsFireIntervalScaleTwo = MAX_kAttrsFireIntervalScaleTwo,
-    .AttrsFireIntervalScaleBuffECA = MAX_kAttrsFireIntervalScaleBuffECA,
-    .ScaleAccumA = MAX_kScaleAccumA,
-    .ScaleAccumB = MAX_kScaleAccumB,
-    .ScaleAccumC = MAX_kScaleAccumC,
-    .ScaleAccumD = MAX_kScaleAccumD,
-    .ScaleAccumE = MAX_kScaleAccumE,
-    .SafeRefHashSet = MAX_kSafeRefHashSet,
-    .HashSetBuckets = MAX_kHashSetBuckets,
-    .HashSetSlots = MAX_kHashSetSlots,
-    .HashSetCount = MAX_kHashSetCount,
-    .HashSetLastIndex = MAX_kHashSetLastIndex,
-    .HashSetFreeList = MAX_kHashSetFreeList,
-    .FppGameModeEnable = MAX_kFppGameModeEnable,
-    .FppRecoil = MAX_kFppRecoil,
-    .FppVibrateRotate = MAX_kFppVibrateRotate,
-    .FppVibrateRotateSpeed = MAX_kFppVibrateRotateSpeed,
-    .FppRecoilYCycleTime = MAX_kFppRecoilYCycleTime,
-    .FppRecoilZCycleTime = MAX_kFppRecoilZCycleTime,
-    .FppRecoilYFactor = MAX_kFppRecoilYFactor,
-    .FppRecoilZFactor = MAX_kFppRecoilZFactor,
-    .FppRecoilBackwardX = MAX_kFppRecoilBackwardX,
-    .FppRecoilBackwardZ = MAX_kFppRecoilBackwardZ,
-    .FppRecoilBackwardSpeed = MAX_kFppRecoilBackwardSpeed,
-    .FppCameraMaxfireRotateAngle = MAX_kFppCameraMaxfireRotateAngle,
-    .FppCameraFireRotateTime = MAX_kFppCameraFireRotateTime,
-    .RuntimeWeapon = MAX_kRuntimeWeapon,
-};
-
 static const GameOffsets *gActiveOffsets = &kOffsetsFF;
-static bool gIsMax = false;
 
 NSString *GameTargetSelectedId(void) {
-    NSString *raw = [[NSUserDefaults standardUserDefaults] stringForKey:@"SelectedGameId"];
-    if (raw.length > 0 && [raw isEqualToString:@"ffmax"]) return @"ffmax";
     return @"ff";
 }
 
 void GameTargetSetSelectedId(NSString *gameId) {
-    NSString *resolved = [gameId isEqualToString:@"ffmax"] ? @"ffmax" : @"ff";
-    [[NSUserDefaults standardUserDefaults] setObject:resolved forKey:@"SelectedGameId"];
+    (void)gameId;
     GameOffsetsReload();
 }
 
 void GameOffsetsReload(void) {
-    gIsMax = [GameTargetSelectedId() isEqualToString:@"ffmax"];
-    gActiveOffsets = gIsMax ? &kOffsetsFFMax : &kOffsetsFF;
+    gActiveOffsets = &kOffsetsFF;
 }
 
 const GameOffsets *GameOffsetsCurrent(void) {
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{ GameOffsetsReload(); });
-    if (!gActiveOffsets) gActiveOffsets = &kOffsetsFF;
     return gActiveOffsets;
 }
 
 bool GameTargetIsMax(void) {
-    (void)GameOffsetsCurrent();
-    return gIsMax;
+    return false;
 }
 
 const char *GameTargetProcessName(void) {
-    return GameTargetIsMax() ? "FreeFireMAX" : "FreeFire";
+    return "FreeFire";
 }
 
 int GameTargetProcessPid(void) {
