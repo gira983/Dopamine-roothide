@@ -30,9 +30,11 @@ jobs:
       - name: Install Theos
         run: |
           git clone --recursive --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
-          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/theos/sdks"
-          cd "$RUNNER_TEMP/theos/sdks"
+          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          cd "$RUNNER_TEMP/sdks"
           git sparse-checkout set iPhoneOS16.5.sdk
+          rm -rf "$RUNNER_TEMP/theos/sdks"
+          mv "$RUNNER_TEMP/sdks" "$RUNNER_TEMP/theos/sdks"
 
       - name: Build ldid
         run: |
