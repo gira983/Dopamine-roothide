@@ -421,7 +421,15 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             variants[variantCount++] = raw & ~0x3fffULL;
             uint64_t deref = kread_ptr(raw);
             if (DOKRWLooksLikeKernelPointer(deref)) {
+                // pmap fields often point at a {KVA, PA} tt_entry pair, not at
+                // the table base itself. The KVA can be non-page-aligned
+                // (e.g. 0xfffffff10dcf39c0), so try it both raw and aligned.
+                variants[variantCount++] = deref;
                 variants[variantCount++] = deref & ~0x3fffULL;
+                uint64_t deref2 = kread64(raw + 8);
+                if (DOKRWLooksLikePhysical(deref2)) {
+                    variants[variantCount++] = deref2;
+                }
             }
         }
         else if (DOKRWLooksLikePhysical(raw)) {
