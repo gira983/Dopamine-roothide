@@ -28,6 +28,7 @@ int DOKRWHelperMain(const char *socketPath);
     xpc_object_t _systemInfoXdict;
     BOOL _kernelRWReady;
     uint32_t _extmodOffset;
+    uint32_t _extmodTaskLimit;
 }
 
 + (instancetype)sharedInstance;
@@ -43,6 +44,7 @@ int DOKRWHelperMain(const char *socketPath);
 - (BOOL)restoreKernelRWFromHelper;
 // Resolved offset of task->extmod_statistics (0 if not resolved).
 @property (nonatomic, readonly) uint32_t extmodOffset;
+@property (nonatomic, readonly) uint32_t extmodTaskLimit;
 // YES when this boot runs without PAC/PPL bypass (external KRW-only mode:
 // data r/w + extmod attach, no code patches). NO on the full jailbreak path.
 - (BOOL)isKRWOnlyMode;
