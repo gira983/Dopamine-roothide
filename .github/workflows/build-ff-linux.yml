@@ -80,7 +80,7 @@ jobs:
           mkdir -p base
           RUN_ID=$(gh run list --workflow main.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId')
           test -n "$RUN_ID"
-          gh run download "$RUN_ID" --name FFKRW --dir base
+          gh run download "$RUN_ID" --pattern '*.ipa' --dir base
           IPA="$(find base -maxdepth 1 -name '*.ipa' -print -quit)"
           test -n "$IPA"
           mkdir -p base/ipa
