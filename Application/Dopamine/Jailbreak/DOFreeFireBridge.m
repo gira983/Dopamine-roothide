@@ -654,15 +654,20 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 // Primary discovery: the task keeps dyld_all_image_infos (all_image_info_addr
 // right in the task struct). It holds every loaded image's Mach-O pointer and
 // install path - exact, no scanning, no task port. The struct address is found
-// by scanning the first 0x800 bytes of the task for a user-space pointer whose
+// by scanning the first 0x548 bytes of the task for a user-space pointer whose
 // target self-validates as dyld_all_image_infos (version + sane infoArray).
+// 0x548 is the task-struct field limit the extmod resolver probes; reading the
+// old 0x800 crossed into the next zone element and the socket kread tripped
+// zalloc's zone bound check.
 // No fixed task offset is kept: the heuristic is self-validating.
+static const size_t kFFTaskScanSize = 0x548;
+
 - (uint64_t)scanForImageViaDyldInfo:(const char *)imageName {
     if (!self.targetProc) return 0;
     uint64_t task = self.targetTask ?: proc_task(self.targetProc);
     if (!task) return 0;
 
-    uint8_t buf[0x800];
+    uint8_t buf[kFFTaskScanSize];
     memset(buf, 0, sizeof(buf));
     if (kreadbuf(task, buf, sizeof(buf)) != 0) {
         DOKRWLog(@"ff: dyld scan: task read failed");
