@@ -1,0 +1,27 @@
+name: "runner probe"
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: runner-probe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - macos-13
+          - macos-14
+          - macos-15
+          - macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - name: Show runner
+        run: |
+          uname -a
+          sw_vers
+          xcodebuild -version

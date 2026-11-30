@@ -12,14 +12,22 @@ on:
     paths-ignore:
       - ".gitignore"
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "Runner label (macos-latest, macos-13, macos-14, macos-15)"
+        required: false
+        default: "macos-latest"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Never cancel a build that is already running: a push used to kill the
+  # previous 14-minute job and leave no IPA. Runs now wait instead.
+  cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 60
     steps:
       - name: Xcode Setup
         uses: maxim-lobanov/setup-xcode@v1

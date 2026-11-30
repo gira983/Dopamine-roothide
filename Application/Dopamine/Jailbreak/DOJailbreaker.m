@@ -1272,19 +1272,15 @@ int DOKRWHelperMain(const char *socketPath)
 typedef struct {
     const char *osversion;
     uint32_t offset;
-    // proc_task zone object size for this build; lets us prove that
-    // offset + 48 stays inside the task before any write.
-    uint32_t zoneSize;
 } DOKRWExtmodOffsetEntry;
 
-// Pinned offsets for known kernel builds. Runtime discovery results are cached
-// per build in /var/mobile/Documents/kernelrw_extmod_offsets.plist, so this
-// table only needs entries for builds you want to force without discovery.
-// The pin is authoritative: a stale cache entry must never override it.
+// Pinned offsets for known kernel builds. Runtime discovery runs first and
+// works on every build; this table is only a fallback when discovery cannot
+// perturb our own extmod counters.
 static const DOKRWExtmodOffsetEntry kDOKRWExtmodOffsets[] = {
-    { "20G75", 0x438, 0xD58 },
-    // { "22F76", 0x000, 0x000 },
-    { NULL, 0, 0 },
+    { "20G75", 0x438 },
+    // { "22F76", 0x000 },
+    { NULL, 0 },
 };
 
 static NSString *DOKRWOSVersion(void)
@@ -1402,11 +1398,16 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
     return memcmp(stats, disk, sizeof(stats)) == 0;
 }
 
-- (BOOL)discoverExtmodOffset:(uint32_t *)outOffset task:(uint64_t)task
+- (BOOL)discoverExtmodOffset:(uint32_t *)outOffset task:(uint64_t)task limit:(uint32_t)limit
 {
     uint8_t *buffer = malloc(0x1000);
     if (!buffer) return NO;
 
+    // The extmod block lives before task_can_transfer_memory_ownership on every
+    // supported XNU. Never read or match past that field: a false positive near
+    // the end of the task used to produce offset 0x620 and an out-of-object
+    // ClearSword write.
+    size_t scanEnd = limit ? MIN((size_t)limit, (size_t)0x1000) : 0x1000;
     NSMutableSet<NSNumber *> *candidates = nil;
 
     for (int attempt = 0; attempt < 4; attempt++) {
@@ -1417,13 +1418,15 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
         if (DOKRWStatsAreZero(stats)) continue;
 
         size_t got = 0;
-        for (size_t off = 0; off < 0x1000; off += 0x100) {
-            if (kreadbuf(task + off, buffer + off, 0x100) != 0) break;
-            got = off + 0x100;
+        for (size_t off = 0; off < scanEnd; off += 0x100) {
+            size_t chunk = MIN((size_t)0x100, scanEnd - off);
+            if (kreadbuf(task + off, buffer + off, chunk) != 0) break;
+            got = off + chunk;
         }
 
         NSMutableSet<NSNumber *> *matches = [NSMutableSet new];
         for (size_t off = 0; off + 48 <= got; off += 8) {
+            if (limit && off + 48 > limit) continue;
             if (memcmp(buffer + off, stats, 48) == 0) {
                 [matches addObject:@(off)];
             }
@@ -1449,7 +1452,7 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
 
     if (candidates.count == 1) {
         uint32_t offset = (uint32_t)[candidates.anyObject unsignedIntegerValue];
-        if (offset != 0 && offset < 0x1000) {
+        if (offset != 0 && offset < 0x1000 && (!limit || offset + 48 <= limit)) {
             *outOffset = offset;
             return YES;
         }
@@ -1473,57 +1476,25 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
         uint64_t proc = proc_find(getpid());
         if (!proc) return NO;
         uint64_t task = proc_task(proc);
-        uint32_t procSize = ksizeof(proc);
         proc_rele(proc);
         if (!task) return NO;
 
-        // The pin is authoritative and also supplies the proc_task zone size,
-        // so a stale cache entry can never point the 48-byte write past the
-        // task object again. On 20G75 a cached 0x620 made the first 32-byte
-        // ClearSword chunk start at proc+0xD50, eight bytes before the 0xD58
-        // object end, and the kernel panicked in zfree's bound check.
-        uint32_t taskLimit = 0;
-        for (int i = 0; kDOKRWExtmodOffsets[i].osversion; i++) {
-            NSString *pinnedVersion = [NSString stringWithUTF8String:kDOKRWExtmodOffsets[i].osversion];
-            if (!osversion || ![osversion isEqualToString:pinnedVersion]) continue;
-
-            if (kDOKRWExtmodOffsets[i].zoneSize > procSize) {
-                taskLimit = kDOKRWExtmodOffsets[i].zoneSize - procSize;
-            }
-            uint32_t offset = kDOKRWExtmodOffsets[i].offset;
-            if (offset && (!taskLimit || offset + 48 <= taskLimit)) {
-                _extmodOffset = offset;
-                _extmodTaskLimit = taskLimit;
-                DOKRWLog(@"extmod: using pinned offset 0x%x for %@ (task limit 0x%x)",
-                         offset, osversion, taskLimit);
-                return YES;
-            }
-            DOKRWLog(@"extmod: pinned offset 0x%x for %@ rejected (task limit 0x%x)",
-                     offset, osversion, taskLimit);
+        // extmod_statistics is before task_can_transfer_memory_ownership in
+        // every supported XNU, and XPF resolves that field for iOS 15+. This is
+        // a build-independent upper bound: a stale or mis-discovered offset can
+        // no longer make the 48-byte write leave the task object.
+        uint32_t taskLimit = koffsetof(task, task_can_transfer_memory_ownership);
+        if (taskLimit == 0) {
+            DOKRWLog(@"extmod: task field bound unavailable; skipping zeroing");
+            return NO;
         }
 
         NSDictionary *cachedDict = [NSDictionary dictionaryWithContentsOfFile:DO_EXTMOD_OFFSET_CACHE];
-        if (osversion && cachedDict[osversion]) {
-            uint32_t offset = [cachedDict[osversion] unsignedIntValue];
-            BOOL inBounds = !taskLimit || offset + 48 <= taskLimit;
-            if (inBounds && [self verifyExtmodOffset:offset task:task]) {
-                _extmodOffset = offset;
-                _extmodTaskLimit = taskLimit;
-                DOKRWLog(@"extmod: using cached offset 0x%x for %@ (task limit 0x%x)",
-                         offset, osversion, taskLimit);
-                return YES;
-            }
-            DOKRWLog(@"extmod: cached offset 0x%x for %@ failed verification (task limit 0x%x)",
-                     offset, osversion, taskLimit);
-        }
 
+        // Discovery verifies the offset against the live task and works on any
+        // build, so it runs before the per-build pin.
         uint32_t discovered = 0;
-        if ([self discoverExtmodOffset:&discovered task:task]) {
-            if (taskLimit && discovered + 48 > taskLimit) {
-                DOKRWLog(@"extmod: discovered offset 0x%x rejected (task limit 0x%x)",
-                         discovered, taskLimit);
-                return NO;
-            }
+        if ([self discoverExtmodOffset:&discovered task:task limit:taskLimit]) {
             _extmodOffset = discovered;
             _extmodTaskLimit = taskLimit;
             if (osversion) {
@@ -1534,6 +1505,38 @@ static BOOL DOKRWStatsAreZero(const int64_t *stats)
             DOKRWLog(@"extmod: resolved offset 0x%x for %@ (task limit 0x%x)",
                      discovered, osversion ?: @"?", taskLimit);
             return YES;
+        }
+
+        // Discovery needs task_for_pid on another process. If that is denied,
+        // fall back to a pin for the exact build, still bounded by taskLimit.
+        for (int i = 0; kDOKRWExtmodOffsets[i].osversion; i++) {
+            NSString *pinnedVersion = [NSString stringWithUTF8String:kDOKRWExtmodOffsets[i].osversion];
+            if (!osversion || ![osversion isEqualToString:pinnedVersion]) continue;
+
+            uint32_t offset = kDOKRWExtmodOffsets[i].offset;
+            if (offset && offset + 48 <= taskLimit) {
+                _extmodOffset = offset;
+                _extmodTaskLimit = taskLimit;
+                DOKRWLog(@"extmod: using pinned offset 0x%x for %@ (task limit 0x%x)",
+                         offset, osversion, taskLimit);
+                return YES;
+            }
+            DOKRWLog(@"extmod: pinned offset 0x%x for %@ rejected (task limit 0x%x)",
+                     offset, osversion, taskLimit);
+        }
+
+        // Last resort: a previously discovered offset for this exact build.
+        if (osversion && cachedDict[osversion]) {
+            uint32_t offset = [cachedDict[osversion] unsignedIntValue];
+            if (offset && offset + 48 <= taskLimit && [self verifyExtmodOffset:offset task:task]) {
+                _extmodOffset = offset;
+                _extmodTaskLimit = taskLimit;
+                DOKRWLog(@"extmod: using cached offset 0x%x for %@ (task limit 0x%x)",
+                         offset, osversion, taskLimit);
+                return YES;
+            }
+            DOKRWLog(@"extmod: cached offset 0x%x for %@ rejected (task limit 0x%x)",
+                     offset, osversion, taskLimit);
         }
 
         DOKRWLog(@"extmod: failed to resolve offset for %@", osversion ?: @"?");
