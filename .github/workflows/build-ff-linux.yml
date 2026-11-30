@@ -43,35 +43,41 @@ jobs:
 
       - name: Install Linux iOS toolchain wrappers
         run: |
-          BIN="$RUNNER_TEMP/theos/toolchain/Linux/iphone/bin"
+          THEOS="$RUNNER_TEMP/theos"
+          BIN="$THEOS/toolchain/linux/iphone/bin"
           mkdir -p "$BIN"
-          cat > "$BIN/arm64-apple-darwin14-clang" <<'EOF'
+          cat > "$BIN/clang" <<'EOF'
           #!/bin/sh
           exec clang -target arm64-apple-ios15.0 "$@"
           EOF
-          cat > "$BIN/arm64-apple-darwin14-clang++" <<'EOF'
+          cat > "$BIN/clang++" <<'EOF'
           #!/bin/sh
           exec clang++ -target arm64-apple-ios15.0 "$@"
           EOF
-          cat > "$BIN/arm64-apple-darwin14-ld" <<'EOF'
+          cat > "$BIN/ld" <<'EOF'
           #!/bin/sh
           case " $* " in *" -arch "*) ;; *) set -- -arch arm64 "$@" ;; esac
           case " $* " in *" -platform_version "*) ;; *) set -- -platform_version ios 15.0 15.0 "$@" ;; esac
           exec ld64.lld-18 "$@"
           EOF
-          cat > "$BIN/arm64-apple-darwin14-lipo" <<'EOF'
+          cat > "$BIN/lipo" <<'EOF'
           #!/bin/sh
           exec llvm-lipo-18 "$@"
           EOF
-          cat > "$BIN/arm64-apple-darwin14-strip" <<'EOF'
+          cat > "$BIN/strip" <<'EOF'
           #!/bin/sh
           exec llvm-strip-18 "$@"
           EOF
-          cat > "$BIN/arm64-apple-darwin14-codesign_allocate" <<'EOF'
+          cat > "$BIN/codesign_allocate" <<'EOF'
           #!/bin/sh
           exec /bin/true
           EOF
-          chmod +x "$BIN"/arm64-apple-darwin14-*
+          chmod +x "$BIN"/*
+          for t in clang clang++ ld lipo strip codesign_allocate; do
+            ln -sf "$t" "$BIN/arm64-apple-darwin14-$t"
+          done
+          rm -rf "$THEOS/toolchain/Linux"
+          ln -s linux "$THEOS/toolchain/Linux"
 
       - name: Download base IPA from the last macOS build
         env:
