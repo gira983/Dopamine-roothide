@@ -168,9 +168,17 @@ static BOOL worldToScreen(const FVec3 *obj, const float *m, float screenW, float
 {
     float w = m[3] * obj->x + m[7] * obj->y + m[11] * obj->z + m[15];
     if (outW) *outW = w;
-    if (w < 0.001f) return NO;
-    *outX = (screenW / 2) + (m[0] * obj->x + m[4] * obj->y + m[8] * obj->z + m[12]) / w * (screenW / 2);
-    *outY = (screenH / 2) - (m[1] * obj->x + m[5] * obj->y + m[9] * obj->z + m[13]) / w * (screenH / 2);
+    if (!isfinite(w) || w < 0.001f) return NO;
+
+    float x = (screenW / 2) + (m[0] * obj->x + m[4] * obj->y + m[8] * obj->z + m[12]) / w * (screenW / 2);
+    float y = (screenH / 2) - (m[1] * obj->x + m[5] * obj->y + m[9] * obj->z + m[13]) / w * (screenH / 2);
+    if (!isfinite(x) || !isfinite(y)) return NO;
+    // A garbage matrix or bone can project to a finite but absurd coordinate;
+    // Core Graphics chokes on huge layer frames.
+    if (fabsf(x) > 100000.0f || fabsf(y) > 100000.0f) return NO;
+
+    *outX = x;
+    *outY = y;
     return YES;
 }
 

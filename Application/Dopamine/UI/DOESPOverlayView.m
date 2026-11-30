@@ -8,6 +8,7 @@
 
 #import "DOESPOverlayView.h"
 #import <objc/runtime.h>
+#import <math.h>
 #import "DOFFGameEngine.h"
 #import "DOFreeFireBridge.h"
 
@@ -107,17 +108,21 @@ static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 gre
     for (DOFFPlayerInfo *p in engine.players) {
         if (p.isTeammate && !bridge.espShowHealth) continue;
         if (!p.hasHead && !p.hasHip) continue;
+        // A bad view matrix or bone can leave NaN/Inf in the snapshot even
+        // when onScreen is false. Core Graphics crashes on those frames.
+        if (!isfinite(p.screenHeadX) || !isfinite(p.screenHeadY) ||
+            !isfinite(p.screenBodyX) || !isfinite(p.screenBodyY)) continue;
         UIColor *color = p.isTeammate ? ffMateColor() : ffEnemyColor();
         if (p.isTeammate) continue; // draw enemies only, keep the screen clean
 
         if (bridge.espShowBoxes) [self drawBoxForPlayer:p color:color size:size];
         if (bridge.espShowHealth) [self drawHealthForPlayer:p color:color];
-        if (bridge.espShowNames && p.name) [self drawText:p.name atX:p.screenHeadY > 0 ? p.screenHeadX : p.screenBodyX y:MIN(p.screenHeadY, p.screenBodyY) - 14 color:color];
-        if (bridge.espShowDistance) {
+        if (bridge.espShowNames && p.name && p.onScreen) [self drawText:p.name atX:p.screenHeadY > 0 ? p.screenHeadX : p.screenBodyX y:MIN(p.screenHeadY, p.screenBodyY) - 14 color:color];
+        if (bridge.espShowDistance && p.onScreen) {
             NSString *dist = [NSString stringWithFormat:@"%.0fm", p.worldDist];
             [self drawText:dist atX:p.screenBodyX y:MAX(p.screenHeadY, p.screenBodyY) + 4 color:color];
         }
-        if (bridge.espShowLines) {
+        if (bridge.espShowLines && p.onScreen) {
             [self addLineFrom:CGPointMake(size.width / 2, size.height) to:CGPointMake(p.screenBodyX, p.screenBodyY) color:color];
         }
         if (bridge.espShowBones && p.onScreen && p.hasHead && p.hasHip) {
@@ -134,7 +139,7 @@ static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 gre
 
     if (bridge.aimShowFov || bridge.aimEnabled) {
         DOFFPlayerInfo *t = engine.aimTarget;
-        if (t && bridge.aimLine) {
+        if (t && bridge.aimLine && isfinite(t.screenHeadX) && isfinite(t.screenHeadY)) {
             [self addLineFrom:CGPointMake(size.width / 2, size.height / 2) to:CGPointMake(t.screenHeadX, t.screenHeadY) color:[UIColor yellowColor]];
         }
     }
