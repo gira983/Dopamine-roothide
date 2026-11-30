@@ -82,6 +82,7 @@ FFKRW_CFLAGS = -fobjc-arc -Wno-everything \
     -I$(THEOS_PROJECT_DIR)/Frameworks/Preferences.framework/Headers
 
 FFKRW_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-no_adhoc_codesign \
+    -Wl,-rpath,@executable_path/Frameworks \
     -L$(THEOS_PROJECT_DIR)/Dopamine/Dependencies -lgrabkernel2 -lpartial \
     -F$(THEOS_PROJECT_DIR)/Frameworks -framework Preferences \
     -F$(FFKRW_BASE_APP)/Frameworks -framework Titan -framework momentarius -framework ClearSword -framework DarkSword \
