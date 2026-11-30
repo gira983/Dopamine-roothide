@@ -49,6 +49,7 @@ FFKRW_FILES = \
     Dopamine/main.m \
     Dopamine/UI/Log/DOLogCrashViewController.m \
     Dopamine/Jailbreak/DOBootstrapper+zstd.m \
+    Dopamine/Jailbreak/DOPlatformVersion.m \
     Dopamine/Jailbreak/DOEnvironmentManager.m \
     Dopamine/UI/Update/DODownloadViewController.m \
     Dopamine/UI/Log/DOLyricsLogItemView.m \
