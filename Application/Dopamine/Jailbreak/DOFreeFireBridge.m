@@ -303,10 +303,8 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 - (uint64_t)readPteAt:(uint64_t)addr
 {
     if (DOKRWLooksLikePhysical(addr)) {
-        uint64_t kva = phystokv(addr);
-        if (!DOKRWLooksLikeDirectMap(kva)) return 0;
         uint64_t value = 0;
-        if (kreadbuf(kva, &value, sizeof(value)) != 0) return 0;
+        if ([[DOJailbreaker sharedInstance] physreadbuf:addr to:&value size:sizeof(value)] != 0) return 0;
         return value;
     }
     if (!DOKRWLooksLikeDirectMap(addr)) return 0;
@@ -409,6 +407,7 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
 
     uint64_t tried[128] = {0};
     int triedCount = 0;
+    uint64_t firstTable = 0;
 
     for (int i = 0; i < 64; i++) {
         uint64_t raw = words[i];
@@ -442,6 +441,11 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             if (seen) continue;
             if (triedCount < 128) tried[triedCount++] = candidate;
 
+            if (!firstTable && (candidate & 3) == 0) {
+                uint64_t l1 = [self readPteAt:candidate];
+                if ((l1 & 3) == 3) firstTable = candidate;
+            }
+
             BOOL virtualCandidate = (candidate & 0xf000000000000000ULL) != 0;
             uint64_t probeAddr = virtualCandidate ? candidate : phystokv(candidate);
             uint64_t probe[2] = {0, 0};
@@ -461,6 +465,14 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
         }
     }
 
+    if (firstTable) {
+        uint64_t l1 = [self readPteAt:firstTable];
+        uint64_t l2 = l1 & ~0x3fffull;
+        DOKRWLog(@"ff: diag table=0x%llx L1=0x%llx L2=0x%llx", firstTable, l1, l2);
+        for (int i = 0; i < 16; i++) {
+            DOKRWLog(@"ff: diag L2[%d]=0x%llx", i, [self readPteAt:l2 + (uint64_t)i * 8]);
+        }
+    }
     DOKRWLog(@"ff: ttep unresolved for pmap 0x%llx after %d candidates", pmap, triedCount);
     return 0;
 }
@@ -534,10 +546,12 @@ static BOOL DOKRWLooksLikeDirectMap(uint64_t value)
             DOKRWLog(@"ff: translate failed for 0x%llx", cur);
             return -1;
         }
-        uint64_t kva = phystokv(pa);
-        if (!DOKRWLooksLikeDirectMap(kva)) return -1;
+        if (!DOKRWLooksLikePhysical(pa)) return -1;
 
-        int r = write ? kwritebuf(kva, &bytes[done], chunk) : kreadbuf(kva, &bytes[done], chunk);
+        // Read/write through physrw, not phystokv+kread: a stale leaf can
+        // point at an in-range-but-unmapped direct-map hole and panic.
+        int r = write ? [[DOJailbreaker sharedInstance] physwritebuf:pa from:&bytes[done] size:chunk]
+                      : [[DOJailbreaker sharedInstance] physreadbuf:pa to:&bytes[done] size:chunk];
         if (r != 0) return -1;
         done += chunk;
     }

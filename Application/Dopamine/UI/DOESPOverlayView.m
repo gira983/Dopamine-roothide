@@ -82,7 +82,10 @@ static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 gre
 
 - (void)clearShapes
 {
-    for (CALayer *sub in self.layer.sublayers) {
+    // removeFromSuperlayer mutates layer.sublayers; enumerate a snapshot or
+    // UIKit throws "collection was mutated while being enumerated".
+    NSArray<CALayer *> *sublayers = [self.layer.sublayers copy];
+    for (CALayer *sub in sublayers) {
         if (sub.name && [sub.name hasPrefix:@"ffesp"]) [sub removeFromSuperlayer];
     }
 }
