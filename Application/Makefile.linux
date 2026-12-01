@@ -95,8 +95,7 @@ FFKRW_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-no_adhoc_codesign \
     -F$(THEOS_PROJECT_DIR)/Frameworks -framework Preferences \
     -F$(FFKRW_BASE_APP)/Frameworks -framework Titan -framework momentarius -framework ClearSword -framework DarkSword \
     -L$(FFKRW_BASE_APP) -lxpf -lchoma -ljailbreak \
-    -L$(THEOS_PROJECT_DIR)/../.linux-build -lzstd \
-    -L$(THEOS_PROJECT_DIR)/Dopamine/HUD/libraries -lBackBoardServices -lGraphicsServices -lIOKit -lSpringBoardServices
+    -L$(THEOS_PROJECT_DIR)/../.linux-build -lzstd
 
 FFKRW_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/Dopamine/Dopamine.entitlements
 
