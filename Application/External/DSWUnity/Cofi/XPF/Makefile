@@ -5,7 +5,7 @@ CHOMA_PATH       ?= external/ChOma
 CFLAGS            = -O2 -framework Foundation -I$(CHOMA_PATH)/include -I$(CURDIR)/../../../../../BaseBin/_external/include
 CFLAGS_MACOS      = $(CFLAGS)
 SDKROOT          ?= $(THEOS)/sdks/iPhoneOS16.5.sdk
-CFLAGS_IOS        = $(CFLAGS) -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -miphoneos-version-min=15.0 -arch arm64 -arch arm64e
+CFLAGS_IOS        = $(CFLAGS) -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -miphoneos-version-min=15.0 -arch arm64
 CFLAGS_IOSSIM     = $(CFLAGS) -isysroot $(shell xcrun --sdk iphonesimulator --show-sdk-path) -mios-simulator-version-min=17.0 -arch arm64
 LDFLAGS           = -lcompression
 
