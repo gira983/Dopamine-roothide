@@ -8,7 +8,6 @@
 struct DSPageSlot {
     struct VMShmem mapping;
     uint64_t lastUse;
-    double writeMappedAt;   // wall-clock time the RW mapping was created
 };
 
 struct DSFailedPageSlot {
@@ -22,14 +21,6 @@ struct DSFailedPageSlot {
 #define DS_PAGE_LOOKUP_COUNT    512
 #define DS_FAILED_PAGE_COUNT    128
 #define DS_TRANSACTION_MAP_BUDGET 16
-// While the Aim engine is armed its steering/prediction reads run inside the
-// same transaction as the collector sweep; widen the budget so aim-critical
-// pointer chains can never starve on cold pages at match start.
-#define DS_TRANSACTION_MAP_BUDGET_AIM 28
-// Write slots older than this are remapped so the game's own page churn
-// (decommit / compressor reclaim / swap-in) can never leave the transport
-// writing into a detached vm_page.
-#define DS_WRITE_SLOT_MAX_AGE 1.0
 
 // Small dedicated pool of READ|WRITE page mappings used by the Aim write
 // transport. Kept separate from the read-only cache so a bulk read sweep can

@@ -7,6 +7,7 @@
 #import "SettingsViewController.h"
 #import "DSKeepAlive.h"
 #import "LogTextView.h"
+#import "UITheme.h"
 #import <signal.h>
 #import <sys/utsname.h>
 
@@ -49,33 +50,32 @@
 }
 
 - (void)installBarAppearances {
-    UIColor *teal = [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:1.0];
-
+    // 3105 v2 look: nav/tab theo system chrome, tint accent cam.
     UINavigationBarAppearance *nav = [[UINavigationBarAppearance alloc] init];
     [nav configureWithDefaultBackground];
     nav.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial];
     nav.backgroundColor = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         return traits.userInterfaceStyle == UIUserInterfaceStyleDark
             ? [UIColor colorWithWhite:0.08 alpha:0.86]
-            : [UIColor colorWithWhite:0.98 alpha:0.86];
+            : [UIColor colorWithWhite:1.00 alpha:0.86];
     }];
-    nav.shadowColor = [UIColor colorWithWhite:0 alpha:0.12];
+    nav.shadowColor = [UIColor colorWithWhite:0 alpha:0.10];
     nav.titleTextAttributes = @{ NSFontAttributeName: [UIFont systemFontOfSize:17 weight:UIFontWeightSemibold] };
     nav.largeTitleTextAttributes = @{ NSFontAttributeName: [UIFont systemFontOfSize:34 weight:UIFontWeightBold] };
     UINavigationBar.appearance.standardAppearance = nav;
     UINavigationBar.appearance.scrollEdgeAppearance = nav;
     UINavigationBar.appearance.compactAppearance = nav;
     UINavigationBar.appearance.compactScrollEdgeAppearance = nav;
-    UINavigationBar.appearance.tintColor = teal;
+    UINavigationBar.appearance.tintColor = UIAccent();
     UINavigationBar.appearance.prefersLargeTitles = NO;
 
     UITabBarAppearance *tab = [[UITabBarAppearance alloc] init];
     [tab configureWithDefaultBackground];
     tab.backgroundEffect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial];
-    tab.shadowColor = [UIColor colorWithWhite:0 alpha:0.12];
+    tab.shadowColor = [UIColor colorWithWhite:0 alpha:0.10];
     UITabBar.appearance.standardAppearance = tab;
     UITabBar.appearance.scrollEdgeAppearance = tab;
-    UITabBar.appearance.tintColor = teal;
+    UITabBar.appearance.tintColor = UIAccent();
     UITabBar.appearance.unselectedItemTintColor = [UIColor secondaryLabelColor];
 }
 

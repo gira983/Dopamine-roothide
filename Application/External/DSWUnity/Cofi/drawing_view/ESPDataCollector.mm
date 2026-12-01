@@ -1,4 +1,5 @@
 #import "ESPDataCollector.h"
+#import "../Core/OffsetRegistry.h"   /* Task 17 — collector gate theo offset server */
 
 #include <climits>
 
@@ -176,6 +177,13 @@ static inline void InvalidateTrackBones(ESPEntityTrack *track) {
             overlaySize.width <= 1.0 || overlaySize.height <= 1.0 ||
             overlaySize.width > 16384.0 || overlaySize.height > 16384.0) {
             snapshot.statusMessage = GX_SECURE_NS("Invalid overlay bounds");
+            return snapshot;
+        }
+
+        /* Task 17 — OFFSET GATE (lớp sâu): không offset từ server → không
+         * đọc dữ liệu game gì cả (key sai/crack → ESP chết tại đây). */
+        if (!kdy_offsets_ready()) {
+            snapshot.statusMessage = GX_SECURE_NS("Offsets not provisioned");
             return snapshot;
         }
 

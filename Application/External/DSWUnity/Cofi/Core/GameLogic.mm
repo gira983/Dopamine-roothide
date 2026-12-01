@@ -266,24 +266,6 @@ bool IsPlayerModelVisible(uint64_t player) {
     return visible;
 }
 
-// Reference Vip getIsVisible: Player.AvatarManager(0x770) ->
-// IUmaAvatar(0x138) -> private bool IsVisible(0x101). Simple and proven;
-// used by the aim engine so a stale/unsupported BitArray aggregate can never
-// silently filter out every target.
-bool IsPlayerAvatarRendered(uint64_t player) {
-    if (!isValidPtr(player)) return false;
-
-    uint64_t avatarManager = ReadAddr<uint64_t>(
-        player + GameOffsets::PlayerAvatarManager);
-    if (!isValidPtr(avatarManager)) return false;
-
-    uint64_t avatar = ReadAddr<uint64_t>(
-        avatarManager + GameOffsets::AvatarManagerUmaAvatar);
-    if (!isValidPtr(avatar)) return false;
-
-    return ReadAddr<bool>(avatar + GameOffsets::UmaAvatarIsVisible);
-}
-
 // Player.m_PRIDataPool -> ReplicationDataPool.m_Datas -> ReplicationData.Value.
 //
 // ReplicationData stores its scalar inline at +0x18, while

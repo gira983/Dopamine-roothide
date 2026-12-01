@@ -4,10 +4,6 @@
 #import "kexploit/offsets.h"
 #import "TaskRop/VM.h"
 
-// Shared Aim write-arm switch (defined in PhantomMemory.mm). Only used here
-// to widen the transaction map budget while the aim engine is live.
-extern bool cofi_aim_write_armed;
-
 #import <mach/mach.h>
 #import <mach-o/loader.h>
 #import <math.h>
@@ -71,12 +67,6 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
         printf("[DarkSwordMemoryProvider] invalid vm_map for %s\n", [_targetProcessName UTF8String]);
         return self;
     }
-
-    uint32_t extmodOffset = 0x438; // task->extmod_statistics on 20G75 (iOS 16.6)
-    uint64_t extmodZeros[6] = {0};
-    kwritebuf(_taskAddress + extmodOffset, extmodZeros, sizeof(extmodZeros));
-    printf("[DarkSwordMemoryProvider] extmod zeroed: task=0x%llx off=0x%x\n",
-           _taskAddress, extmodOffset);
 
     printf("[DarkSwordMemoryProvider] initialized: proc=0x%llx task=0x%llx vmMap=0x%llx\n",
            _procAddress, _taskAddress, _vmMapAddress);
@@ -245,8 +235,7 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
     }
 
     if (_readTransactionDepth > 0 &&
-        _transactionNewMapCount >= (cofi_aim_write_armed
-            ? DS_TRANSACTION_MAP_BUDGET_AIM : DS_TRANSACTION_MAP_BUDGET)) {
+        _transactionNewMapCount >= DS_TRANSACTION_MAP_BUDGET) {
         return NULL;
     }
     if (_readTransactionDepth > 0) _transactionNewMapCount++;
@@ -350,17 +339,9 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
 }
 
 - (struct DSPageSlot *)lookupWriteSlot:(uint64_t)pageAddr {
-    double now = [NSDate timeIntervalSinceReferenceDate];
     for (int i = 0; i < DS_WRITE_SLOT_COUNT; i++) {
         struct DSPageSlot *slot = &_writeSlots[i];
         if (slot->mapping.used && slot->mapping.remoteAddress == pageAddr) {
-            if (now - slot->writeMappedAt > DS_WRITE_SLOT_MAX_AGE) {
-                // The cached RW mapping is too old to trust: the remote page
-                // may have been paged out and re-faulted elsewhere. Drop it
-                // and let the caller build a fresh mapping.
-                [self unmapWriteSlot:slot];
-                return NULL;
-            }
             slot->lastUse = ++_pageUseCounter;
             return slot;
         }
@@ -390,7 +371,6 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
 
     slot->mapping = shmem;
     slot->lastUse = ++_pageUseCounter;
-    slot->writeMappedAt = [NSDate timeIntervalSinceReferenceDate];
     return slot;
 }
 

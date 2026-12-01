@@ -8,11 +8,20 @@
 //
 
 #import "ESPInstallerViewController.h"
+#import "DuyServer.h"
 #import "SettingsViewController.h"
 #import "LogTextView.h"
 #import "drawing_view/esp.h"
 #import "Core/PhantomMemory.h"
+#import "Core/OffsetRegistry.h"   /* Task 17 — gate offset server-gated */
 #import "DarkSwordMemoryProvider.h"
+
+/* Task 18 — KEY CHECK KHI BẤM "Activate ESP" (định nghĩa trong
+ * api/khanhduy.mm, khai báo extern "C" trong DuyServer.h — ở đây
+ * import DuyServer.h nên thấy đủ 3 symbol C). */
+extern void LicenseActivateESPCheck(void);
+extern NSString *kdy_offsets_check_ok;
+extern NSString *kdy_offsets_check_deny;
 
 // Global module base owned by the collector; the installer publishes it after
 // the DarkSword provider locates UnityFramework, and clears it on teardown.
@@ -41,6 +50,7 @@ typedef NS_ENUM(NSInteger, ESPSection) {
 
 typedef NS_ENUM(NSInteger, ESPActivationStep) {
     ESPStepIdle = 0,
+    ESPStepLicenseCheck,        /* Task 18 — kiểm tra key với server + cấp offset */
     ESPStepKernelExploit,
     ESPStepSandboxEscape,
     ESPStepSpringBoardChannel,
@@ -56,24 +66,27 @@ static NSString * const DSSupportURL    = @"https://t.me/duydzne";
 static NSString * const DSSupportHandle = @"@duydzne";
 
 static inline UIColor *DSLiveColor(void) {
-    return [UIColor colorWithRed:0.20 green:0.80 blue:0.42 alpha:1.0]; // #33CC6B
+    return [UIColor colorWithRed:0.16 green:0.62 blue:0.34 alpha:1.0]; // #29A057 xanh dịu (trạng thái chạy)
 }
 
 static inline UIColor *DSWarnColor(void) {
-    return [UIColor colorWithRed:0.95 green:0.64 blue:0.18 alpha:1.0]; // #F2A32E
-}
-
-static inline UIColor *DSTealColor(void) {
-    return [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:1.0]; // #00B5AD
+    return [UIColor colorWithRed:0.80 green:0.52 blue:0.10 alpha:1.0]; // #CC8519 vàng đất (đang retry)
 }
 
 static inline UIColor *DSCardColor(void) {
-    // Pure-white interface: cards are white and separated by hairline borders.
-    return UIColor.whiteColor;
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        if (traits.userInterfaceStyle == UIUserInterfaceStyleDark)
+            return [UIColor colorWithRed:0.11 green:0.11 blue:0.12 alpha:1.0]; // #1C1C1E (card dark 3105)
+        return UIColor.whiteColor;
+    }];
 }
 
 static inline UIColor *DSBorderColor(void) {
-    return [UIColor colorWithWhite:0.0 alpha:0.10];
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        if (traits.userInterfaceStyle == UIUserInterfaceStyleDark)
+            return [UIColor colorWithWhite:1.0 alpha:0.08];
+        return [UIColor colorWithWhite:0.0 alpha:0.06];
+    }];
 }
 
 #pragma mark - Label / View Factories
@@ -119,33 +132,7 @@ static void DSAttachPulse(UIView *view) {
     [view.layer addAnimation:pulse forKey:@"dsPulse"];
 }
 
-// Simple gradient-backed view (layer-class based, so it tracks bounds changes).
-@interface DSGradientView : UIView
-@property (nonatomic, copy) NSArray<UIColor *> *gradientColors;
-@end
-
-@implementation DSGradientView
-+ (Class)layerClass { return [CAGradientLayer class]; }
-
-- (instancetype)initWithFrame:(CGRect)frame {
-    self = [super initWithFrame:frame];
-    if (self) {
-        CAGradientLayer *gradient = (CAGradientLayer *)self.layer;
-        gradient.startPoint = CGPointMake(0.0, 0.35);
-        gradient.endPoint   = CGPointMake(1.0, 0.65);
-    }
-    return self;
-}
-
-- (void)setGradientColors:(NSArray<UIColor *> *)gradientColors {
-    _gradientColors = [gradientColors copy];
-    NSMutableArray *cgColors = [NSMutableArray arrayWithCapacity:_gradientColors.count];
-    for (UIColor *color in _gradientColors) {
-        if (color.CGColor) [cgColors addObject:(id)color.CGColor];
-    }
-    ((CAGradientLayer *)self.layer).colors = cgColors;
-}
-@end
+// (DSGradientView đã được loại bỏ — theme 3105 dùng màu phẳng, không gradient.)
 
 #pragma mark - Class Extension
 
@@ -204,6 +191,19 @@ static void DSAttachPulse(UIView *view) {
     [[NSNotificationCenter defaultCenter] addObserver:self
                                              selector:@selector(stopRequested:)
                                                  name:@"ESPStopRequested"
+                                               object:nil];
+
+    /* Task 18 — nhận kết quả kiểm tra key lúc bấm Activate ESP:
+     * ok   → server xác nhận key đúng + ĐÃ đổ offset → chạy chuỗi kích hoạt
+     * deny → key sai / revoked / expired / maintenance → không có offset,
+     *        ESP không chạy (4 lớp gate Task 17 vẫn chặn runtime). */
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(offsetsCheckSucceeded:)
+                                                 name:kdy_offsets_check_ok
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(offsetsCheckDenied:)
+                                                 name:kdy_offsets_check_deny
                                                object:nil];
 }
 
@@ -267,6 +267,7 @@ static void DSAttachPulse(UIView *view) {
 
 - (NSString *)statusDetail {
     switch (_currentStep) {
+        case ESPStepLicenseCheck:       return @"Đang kiểm tra key với server…";
         case ESPStepKernelExploit:       return @"Preparing access…";
         case ESPStepSandboxEscape:       return @"Preparing session…";
         case ESPStepSpringBoardChannel:  return @"Connecting overlay…";
@@ -314,7 +315,79 @@ static void DSAttachPulse(UIView *view) {
 - (void)runActivationChain {
     if (_espActive) return;
 
+    /* BOUNDARY CHECK: ESP là chức năng được bảo vệ bởi license.
+     * Phải có authorization lease HỢP LỆ (đã verify chữ ký server, còn hạn
+     * trong grace) mới được chạy chuỗi kích hoạt. Không có → hiện lại gate. */
+    if (![[LicenseCore sharedCore] sessionUsable]) {
+        [LicenseCore diag:@"[LICENSE] ESP activation blocked — không có lease hợp lệ"];
+        log_user("[LICENSE] Từ chối kích hoạt: phiên license chưa hợp lệ.\n");
+        LicenseReassertGate();
+        return;
+    }
+
+    /* Task 18 — KEY CHECK NGAY TẠI THỜI ĐIỂM BẤM ACTIVATE ESP: mỗi lần
+     * bấm đều hỏi server lại (PoP pop3 + session + key status trong DB).
+     * Server so sánh với key hiện có — ĐÚNG thì mới kèm offset vào lease
+     * ĐÃ KÝ gửi xuống (cùng chuẩn mã hoá như connect data: HTTPS + ký
+     * ECDSA + device_binding). Kết quả qua notification:
+     *   - ok   → chạy tiếp chuỗi kích hoạt;
+     *   - deny → key sai / revoked / expired / crack → KHÔNG có offset,
+     *            ESP & Aim không chạy gì cả. */
     _cleanupInProgress = NO;
+    _currentStep = ESPStepLicenseCheck;
+    [self reloadState];
+    [self beginLicenseCheckTimeout];
+    log_user("[LICENSE] Đang kiểm tra key với server...\n");
+    LicenseActivateESPCheck();
+}
+
+/* Task 18 — chờ server tối đa 45s (mạng chập chờn / retry 20-30s). Quá
+ * hạn thì hủy chờ và báo lỗi — ESP không chạy, user bấm lại khi mạng ổn. */
+- (void)beginLicenseCheckTimeout {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(45.0 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        if (self->_currentStep != ESPStepLicenseCheck) return;
+        self->_currentStep = ESPStepFailed;
+        log_user("[LICENSE] Không kiểm tra được key với server (quá 45 giây). Kiểm tra mạng rồi bấm Activate lại.\n");
+        [self reloadState];
+    });
+}
+
+/* Task 18 — server xác nhận key ĐÚNG + offset đã được cấp (kèm game
+ * version). Đây là điều kiện ĐỦ để chuỗi kích hoạt bắt đầu chạy. */
+- (void)offsetsCheckSucceeded:(NSNotification *)note {
+    if (_currentStep != ESPStepLicenseCheck) return;
+
+    /* Fail-closed: phải thật sự có offset trong registry mới chạy. */
+    if (!kdy_offsets_ready()) {
+        _currentStep = ESPStepFailed;
+        log_user("[LICENSE] Check trả OK nhưng offset chưa sẵn sàng — không chạy.\n");
+        [self reloadState];
+        return;
+    }
+
+    NSString *ver = [note.userInfo objectForKey:@"version"];
+    const char *verC = (ver.length > 0) ? [ver UTF8String] : "?";
+    log_user("[LICENSE] Key đúng — server đã cấp offset (game %s).\n", verC);
+    [self proceedActivationChain];
+}
+
+/* Task 18 — server TỪ CHỐI cấp offset (key sai / revoked / expired /
+ * maintenance…): không có offset → ESP không chạy, hiện lý do. */
+- (void)offsetsCheckDenied:(NSNotification *)note {
+    if (_currentStep != ESPStepLicenseCheck) return;
+    _currentStep = ESPStepFailed;
+    NSString *reason = [note.userInfo objectForKey:@"reason"];
+    const char *reasonC = (reason.length > 0) ? [reason UTF8String] : "key không hợp lệ";
+    log_user("[LICENSE] Kiểm tra key thất bại: %s\n", reasonC);
+    [self reloadState];
+}
+
+/* Task 18 — sau khi key đã được server xác nhận + offset đã đổ: chạy đúng
+ * chuỗi activation cũ (kernel → sandbox → channel → memory → ESP). */
+- (void)proceedActivationChain {
+    if (_espActive) return;
+
     _espActive = YES;
     _currentStep = ESPStepKernelExploit;
     [self reloadState];
@@ -523,6 +596,22 @@ static void DSAttachPulse(UIView *view) {
     if (!_espActive || !_frameBuilder || !_providerOwner || ![_providerOwner isReady]) {
         return;
     }
+
+    /* Task 17 — LỚP GATE CHẠY: mất offset (revoke/lockdown) hoặc mất lease
+     * (hết grace) → xóa overlay + dừng tick. ESP và Aim đều chết ngay.
+     * Đây là cửa runtime — kể cả khi UI toggle vẫn đang bật. */
+    static BOOL s_logged_gate = NO;
+    if (!kdy_offsets_ready() || ![[LicenseCore sharedCore] sessionUsable]) {
+        if (!s_logged_gate) {
+            s_logged_gate = YES;
+            log_user("[ESP] Gate: %s — dừng vẽ/aim.\n",
+                     kdy_offsets_ready() ? "phiên license hết hiệu lực" : "chưa có offset từ server");
+        }
+        ESPDrawPacket emptyPacket = {0};
+        esp_draw_overlay_update_packet(&emptyPacket);
+        return;
+    }
+    s_logged_gate = NO;   /* gate mở lại → cho log lần chặn kế tiếp */
 
     DarkSwordMemoryProvider *provider = (DarkSwordMemoryProvider *)[_providerOwner provider];
     if (_readBackoffTicks > 0) {
@@ -851,34 +940,10 @@ static void DSAttachPulse(UIView *view) {
     eyebrow.alignment = UIStackViewAlignmentCenter;
     eyebrow.spacing = 6;
 
-    // Main row: gradient status icon + title/detail.
+    // Main row: status icon plate (3105 AppRowIcon — tint 12% nền + icon tint) + title/detail.
     UIColor *heroColor = [self ds_heroColor];
-    UIColor *heroGradientEnd = _currentStep == ESPStepFailed
-        ? [UIColor colorWithRed:0.95 green:0.45 blue:0.25 alpha:1.0]
-        : UISecondaryAccent();
 
-    DSGradientView *iconWrap = [[DSGradientView alloc] initWithFrame:CGRectZero];
-    iconWrap.gradientColors = @[heroColor, heroGradientEnd];
-    iconWrap.layer.cornerRadius = 26;
-    iconWrap.layer.shadowColor = heroColor.CGColor;
-    iconWrap.layer.shadowOpacity = 0.45;
-    iconWrap.layer.shadowRadius = 10;
-    iconWrap.layer.shadowOffset = CGSizeMake(0, 4);
-    iconWrap.translatesAutoresizingMaskIntoConstraints = NO;
-
-    UIImageView *heroIcon = [[UIImageView alloc] initWithImage:[self ds_heroSymbol]];
-    heroIcon.tintColor = UIColor.whiteColor;
-    heroIcon.contentMode = UIViewContentModeScaleAspectFit;
-    heroIcon.translatesAutoresizingMaskIntoConstraints = NO;
-    [iconWrap addSubview:heroIcon];
-    [NSLayoutConstraint activateConstraints:@[
-        [iconWrap.widthAnchor constraintEqualToConstant:52],
-        [iconWrap.heightAnchor constraintEqualToConstant:52],
-        [heroIcon.centerXAnchor constraintEqualToAnchor:iconWrap.centerXAnchor],
-        [heroIcon.centerYAnchor constraintEqualToAnchor:iconWrap.centerYAnchor],
-        [heroIcon.widthAnchor constraintEqualToConstant:24],
-        [heroIcon.heightAnchor constraintEqualToConstant:24],
-    ]];
+    UIView *iconWrap = [self ds_iconPlate:[self ds_heroSymbol] size:52 tint:heroColor symbolPoint:17];
 
     UILabel *title = DSLabel([self statusTitle], 20, UIFontWeightBold,
                              UIColor.labelColor);
@@ -922,30 +987,20 @@ static void DSAttachPulse(UIView *view) {
 
     UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
     button.translatesAutoresizingMaskIntoConstraints = NO;
-    button.layer.cornerRadius = 16;
-    button.layer.shadowColor = UIAccent().CGColor;
-    button.layer.shadowOpacity = _espActive ? 0.0 : 0.35;
-    button.layer.shadowRadius = 12;
-    button.layer.shadowOffset = CGSizeMake(0, 5);
-
-    DSGradientView *fill = [[DSGradientView alloc] init];
-    fill.translatesAutoresizingMaskIntoConstraints = NO;
-    fill.gradientColors = _espActive
-        ? @[[UIColor colorWithRed:0.98 green:0.30 blue:0.34 alpha:1.0],
-            [UIColor colorWithRed:0.95 green:0.50 blue:0.25 alpha:1.0]]
-        : @[UIAccent(), UISecondaryAccent()];
-    fill.layer.cornerRadius = 16;
-    fill.clipsToBounds = YES;
-    fill.userInteractionEnabled = NO;
-    [button addSubview:fill];
+    button.layer.cornerRadius = 14;
+    // Nút phẳng 3105: cam accent khi Start, đỏ hệ thống khi Stop — không gradient, không glow.
+    button.backgroundColor = _espActive
+        ? [UIColor colorWithRed:0.88 green:0.24 blue:0.24 alpha:1.0]   // #E13D3D
+        : UIAccent();                                                  // cam 3105
+    button.clipsToBounds = YES;
 
     if (!activating) {
-        NSString *caption = [self actionTitle].uppercaseString;
+        NSString *caption = [self actionTitle];
         NSMutableAttributedString *styled = [[NSMutableAttributedString alloc]
             initWithString:caption
                 attributes:@{ NSFontAttributeName      : [UIFont systemFontOfSize:15 weight:UIFontWeightSemibold],
                               NSForegroundColorAttributeName : UIColor.whiteColor,
-                              NSKernAttributeName      : @(1.2) }];
+                              NSKernAttributeName      : @(0.4) }];
         [button setAttributedTitle:styled forState:UIControlStateNormal];
         UIImage *glyph = [UIImage systemImageNamed:_espActive ? @"stop.fill" : @"play.fill"];
         [button setImage:glyph forState:UIControlStateNormal];
@@ -1073,7 +1128,7 @@ static void DSAttachPulse(UIView *view) {
     [self ds_pinCard:card inCell:cell top:5 bottom:6];
 
     UIView *plate = [self ds_iconPlate:[UIImage systemImageNamed:@"paperplane.fill"]
-                                  size:36 tint:DSTealColor() symbolPoint:16];
+                                  size:36 tint:UIAccent() symbolPoint:16];
 
     UILabel *title = DSLabel(@"Telegram Support", 15, UIFontWeightSemibold, UIColor.labelColor);
     UILabel *handle = DSLabel(DSSupportHandle, 12, UIFontWeightRegular, UIColor.secondaryLabelColor);

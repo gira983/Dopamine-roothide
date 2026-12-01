@@ -33,12 +33,6 @@ bool TryGetPlayerModelVisibility(uint64_t player,
 // or changed layout can never authorize an active write.
 bool IsPlayerModelVisible(uint64_t player);
 
-// Reference Vip visibility check (getIsVisible): reads the rendered-avatar
-// bool through Player.AvatarManager -> IUmaAvatar -> IsVisible. This is the
-// mechanism the aim assist ships with — a missing manager/avatar reads as
-// "not rendered", a present avatar reports its actual render state.
-bool IsPlayerAvatarRendered(uint64_t player);
-
 // Team comparison against a pre-read local PlayerID — lets the per-frame
 // enemy loop test every pawn with ONE memory read instead of re-reading the
 // local player's ID for each dictionary entry.

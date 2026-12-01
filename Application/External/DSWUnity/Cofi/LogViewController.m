@@ -5,6 +5,7 @@
 
 #import "LogViewController.h"
 #import "LogTextView.h"
+#import "UITheme.h"
 #import <sys/utsname.h>
 
 @interface LogViewController ()
@@ -14,24 +15,33 @@
 
 @implementation LogViewController
 
+// Console background 3105: light #F2F2F7 / dark #1C1C1E (consoleBackground).
+static inline UIColor *DSConsoleColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        if (traits.userInterfaceStyle == UIUserInterfaceStyleDark)
+            return [UIColor colorWithRed:0.11 green:0.11 blue:0.12 alpha:1.0]; // #1C1C1E
+        return [UIColor colorWithRed:0.949 green:0.949 blue:0.969 alpha:1.0]; // #F2F2F7
+    }];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"Log";
-    self.view.backgroundColor = UIColor.whiteColor;
+    self.view.backgroundColor = DSConsoleColor();
 
     UIBarButtonItem *copyBtn = [[UIBarButtonItem alloc]
         initWithImage:[UIImage systemImageNamed:@"doc.on.doc"]
                 style:UIBarButtonItemStylePlain
                target:self
                action:@selector(copyAllLog)];
-    copyBtn.tintColor = [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:1.0];
+    copyBtn.tintColor = UIAccent();
 
     UIBarButtonItem *shareBtn = [[UIBarButtonItem alloc]
         initWithImage:[UIImage systemImageNamed:@"square.and.arrow.up"]
                 style:UIBarButtonItemStylePlain
                target:self
                action:@selector(shareLogFile)];
-    shareBtn.tintColor = [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:1.0];
+    shareBtn.tintColor = UIAccent();
 
     self.navigationItem.rightBarButtonItems = @[shareBtn, copyBtn];
 
@@ -39,17 +49,19 @@
     _bannerLabel.translatesAutoresizingMaskIntoConstraints = NO;
     _bannerLabel.numberOfLines = 0;
     _bannerLabel.font = [UIFont monospacedSystemFontOfSize:11.5 weight:UIFontWeightRegular];
-    _bannerLabel.textColor = [UIColor colorWithWhite:0.25 alpha:1.0];
-    _bannerLabel.backgroundColor = [UIColor colorWithWhite:0.96 alpha:1.0];
-    _bannerLabel.textAlignment = NSTextAlignmentLeft;
+    _bannerLabel.textColor = UIColor.secondaryLabelColor;
+    _bannerLabel.backgroundColor = UIColor.systemBackgroundColor; // thẻ trắng 3105
+    _bannerLabel.textAlignment = NSTextAlignmentCenter;
     _bannerLabel.attributedText = [self buildBannerText];
-    _bannerLabel.layer.cornerRadius = 10;
+    _bannerLabel.layer.cornerRadius = 12;
+    _bannerLabel.layer.borderWidth = 0.5;
+    _bannerLabel.layer.borderColor = [UIColor colorWithWhite:0.0 alpha:0.08].CGColor;
     _bannerLabel.clipsToBounds = YES;
     [self.view addSubview:_bannerLabel];
 
     UIView *separator = [[UIView alloc] init];
     separator.translatesAutoresizingMaskIntoConstraints = NO;
-    separator.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.10];
+    separator.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.08];
     [self.view addSubview:separator];
 
     _logView = [[LogTextView alloc] initWithFrame:CGRectZero];
@@ -58,7 +70,7 @@
 
     [NSLayoutConstraint activateConstraints:@[
         [_bannerLabel.topAnchor      constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:12],
-        [_bannerLabel.leadingAnchor  constraintEqualToAnchor:self.view.leadingAnchor constant:12],
+        [_bannerLabel.leadingAnchor  constraintEqualToAnchor:self.view.safeAreaLayoutGuide.leadingAnchor constant:12],
         [_bannerLabel.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-12],
 
         [separator.topAnchor      constraintEqualToAnchor:_bannerLabel.bottomAnchor constant:12],
@@ -81,11 +93,15 @@
     UILabel *toast = [[UILabel alloc] init];
     toast.text = @"Log copied";
     toast.font = [UIFont boldSystemFontOfSize:13];
-    toast.textColor = [UIColor whiteColor];
-    toast.backgroundColor = [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:0.9];
-    toast.textAlignment = NSTextAlignmentCenter;
     toast.layer.cornerRadius = 8;
     toast.clipsToBounds = YES;
+    if (self.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
+        toast.textColor = [UIColor colorWithWhite:0.10 alpha:1.0];
+        toast.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.92];
+    } else {
+        toast.textColor = [UIColor whiteColor];
+        toast.backgroundColor = [UIColor colorWithWhite:0.10 alpha:0.92];
+    }
     [toast sizeToFit];
     CGFloat w = toast.bounds.size.width + 32;
     toast.frame = CGRectMake((self.view.bounds.size.width - w) / 2, self.view.safeAreaInsets.top + 60, w, 32);
@@ -131,7 +147,7 @@
     center.alignment = NSTextAlignmentCenter;
     center.lineSpacing = 4.0;
 
-    UIColor *teal = [UIColor colorWithRed:0.0 green:0.71 blue:0.68 alpha:1.0];
+    UIColor *detailFontColor = UIColor.secondaryLabelColor;
     UIFont *detailFont = [UIFont monospacedSystemFontOfSize:11.5 weight:UIFontWeightRegular];
 
     NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] init];
@@ -140,7 +156,7 @@
                        shortVer, build, machine, ios];
     [attr appendAttributedString:[[NSAttributedString alloc] initWithString:line2 attributes:@{
         NSFontAttributeName: detailFont,
-        NSForegroundColorAttributeName: [UIColor colorWithWhite:0.35 alpha:1.0],
+        NSForegroundColorAttributeName: detailFontColor,
         NSParagraphStyleAttributeName: center,
     }]];
 

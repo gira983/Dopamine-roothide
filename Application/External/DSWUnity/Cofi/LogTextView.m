@@ -321,12 +321,41 @@ static NSString *log_snapshot_from(int fromLine, int *outTotal, int *outTrimGen)
 // ---------------------------------------------------------------------------
 // Color map
 
-static UIColor *baseColorForLogLine(NSString *line) {
-    // ASCII banner (cyan bottle art)
+// Console 3105: light #F2F2F7 / dark #1C1C1E (consoleBackground — DesignSystem 3105).
+static UIColor *DSLogConsoleColor(void) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        if (traits.userInterfaceStyle == UIUserInterfaceStyleDark)
+            return [UIColor colorWithRed:0.11 green:0.11 blue:0.12 alpha:1.0]; // #1C1C1E
+        return [UIColor colorWithRed:0.949 green:0.949 blue:0.969 alpha:1.0]; // #F2F2F7
+    }];
+}
+
+// Palette giản lược kiểu 3105: text chính = label, phụ = secondary,
+// chỉ OK/WARN/FAIL/accent mang màu — tất cả đậm đủ tương phản trên nền sáng.
+static UIColor *DSLogSem(BOOL dark, CGFloat r, CGFloat g, CGFloat b) {
+    return [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
+        if (traits.userInterfaceStyle == UIUserInterfaceStyleDark)
+            return [UIColor colorWithWhite:dark alpha:1.0];
+        return [UIColor colorWithRed:r green:g blue:b alpha:1.0];
+    }];
+}
+
+static UIColor *tertiaryLabelSafe(void) {
+    return UIColor.tertiaryLabelColor;
+}
+
+static UIColor *colorForLogLine(NSString *line) {
+    // Màu ngữ nghĩa (đậm, đọc rõ nền sáng #F2F2F7 / đổi xám nhạt ở dark):
+    UIColor *okGreen   = DSLogSem(0.78, 0.13, 0.55, 0.30);  // #22A04D
+    UIColor *warnAmber = DSLogSem(0.80, 0.68, 0.46, 0.05);  // #AE760D
+    UIColor *failRed   = DSLogSem(0.85, 0.80, 0.20, 0.22);  // #CC3347
+    UIColor *accentOrange = DSLogSem(0.85, 0.75, 0.35, 0.15); // #C05A26
+    UIColor *secondary = UIColor.secondaryLabelColor;
+
+    // ASCII banner boot — xám nhạt, không còn neon
     if ([line containsString:@"╭"] || [line containsString:@"╰"] ||
-        [line containsString:@"│"] || [line containsString:@"├"] ||
-        [line containsString:@"C Y A N I D E"])
-        return [UIColor colorWithRed:0.00 green:0.90 blue:0.95 alpha:1.0]; // bright cyan
+        [line containsString:@"│"] || [line containsString:@"├"])
+        return tertiaryLabelSafe();
 
     // Strip timestamp prefix if present: "[HH:MM:SS.mmm] " -> check what follows
     NSString *content = line;
@@ -337,72 +366,24 @@ static UIColor *baseColorForLogLine(NSString *line) {
         }
     }
 
-    // Slim-mode milestone labels
-    if ([content hasPrefix:@"[OK]"])          return [UIColor colorWithRed:0.38 green:0.90 blue:0.55 alpha:1.0]; // bright green
-    if ([content hasPrefix:@"[WARN]"])        return [UIColor colorWithRed:0.96 green:0.38 blue:0.32 alpha:1.0]; // red
-    if ([content hasPrefix:@"[FAIL]"])        return [UIColor colorWithRed:0.98 green:0.25 blue:0.50 alpha:1.0]; // pink-red
-    if ([content hasPrefix:@"[DONE]"])        return [UIColor colorWithRed:0.30 green:0.85 blue:0.95 alpha:1.0]; // cyan
-    if ([content hasPrefix:@"[RUN"])          return [UIColor colorWithRed:0.98 green:0.82 blue:0.30 alpha:1.0]; // gold ([RUN] and [RUN N/N])
-    if ([content hasPrefix:@"[PLAN]"])        return [UIColor colorWithRed:0.65 green:0.60 blue:0.95 alpha:1.0]; // indigo
-    if ([content hasPrefix:@"[BOOT]"])        return [UIColor colorWithRed:0.55 green:0.72 blue:0.92 alpha:1.0]; // cornflower
-    if ([content hasPrefix:@"[SESSION]"])     return [UIColor colorWithRed:0.38 green:0.68 blue:0.98 alpha:1.0]; // bright sky blue
-    if ([content hasPrefix:@"[CLEANUP]"])     return [UIColor colorWithRed:0.82 green:0.72 blue:0.56 alpha:1.0]; // warm tan
-    if ([content hasPrefix:@"[LOG]"])         return [UIColor colorWithRed:0.60 green:0.62 blue:0.68 alpha:1.0]; // muted gray
+    // Trạng thái chốt (semantics — 3 màu duy nhất)
+    if ([content hasPrefix:@"[OK]"])          return okGreen;
+    if ([content hasPrefix:@"[DONE]"])        return okGreen;
+    if ([content hasPrefix:@"[WARN]"])        return warnAmber;
+    if ([content hasPrefix:@"[RUN"])          return warnAmber;
+    if ([content hasPrefix:@"[FAIL]"])        return failRed;
+    if ([content hasPrefix:@"[KILLALL]"])     return failRed;
+    if ([content hasPrefix:@"[-]"])           return failRed;
 
-    // Verbose subsystem labels
-    if ([content hasPrefix:@"[SETTINGS]"])    return [UIColor colorWithRed:0.72 green:0.88 blue:1.00 alpha:1.0]; // ice blue (distinct from SESSION)
-    if ([content hasPrefix:@"[APP]"])         return [UIColor colorWithRed:0.90 green:0.82 blue:0.52 alpha:1.0]; // warm gold
-    if ([content hasPrefix:@"[INIT]"])        return [UIColor colorWithRed:0.60 green:0.40 blue:0.92 alpha:1.0]; // medium purple
-    if ([content hasPrefix:@"[AXONLITE]"])    return [UIColor colorWithRed:0.72 green:0.98 blue:0.28 alpha:1.0]; // chartreuse
-    if ([content hasPrefix:@"[THEMER]"])      return [UIColor colorWithRed:0.92 green:0.35 blue:0.85 alpha:1.0]; // fuchsia
-    if ([content hasPrefix:@"[STAGE]"])       return [UIColor colorWithRed:0.78 green:0.48 blue:0.98 alpha:1.0]; // electric violet (Dynamic Stage Lite)
-    if ([content hasPrefix:@"[TYPEBANNER]"])  return [UIColor colorWithRed:1.00 green:0.68 blue:0.48 alpha:1.0]; // warm peach
-    if ([content hasPrefix:@"[RSSI]"])        return [UIColor colorWithRed:0.18 green:0.58 blue:0.95 alpha:1.0]; // cobalt blue
-    if ([content hasPrefix:@"[KILLALL]"])     return [UIColor colorWithRed:0.88 green:0.18 blue:0.22 alpha:1.0]; // dark crimson
-    if ([content hasPrefix:@"[INSTALLER]"])   return [UIColor colorWithRed:0.22 green:0.78 blue:0.88 alpha:1.0]; // cerulean
-    if ([content hasPrefix:@"[UPDATE]"])      return [UIColor colorWithRed:0.28 green:0.88 blue:0.70 alpha:1.0]; // seafoam
-    if ([content hasPrefix:@"[NANO"])         return [UIColor colorWithRed:0.22 green:0.90 blue:0.82 alpha:1.0]; // turquoise ([NANO] and [NANO-PROBE])
-    if ([content hasPrefix:@"[RemoteCall]"])  return [UIColor colorWithRed:0.30 green:0.80 blue:1.00 alpha:1.0]; // vivid azure
-    if ([content hasPrefix:@"[SBX]"])         return [UIColor colorWithRed:0.95 green:0.52 blue:0.88 alpha:1.0]; // hot magenta-pink
-    if ([content hasPrefix:@"[kutils]"])      return [UIColor colorWithRed:0.90 green:0.50 blue:0.28 alpha:1.0]; // rust orange
-    if ([content hasPrefix:@"[SBC]"])         return [UIColor colorWithRed:0.80 green:0.58 blue:0.90 alpha:1.0]; // lavender
-    if ([content hasPrefix:@"[STATBAR]"])     return [UIColor colorWithRed:0.56 green:0.88 blue:0.64 alpha:1.0]; // mint
-    if ([content hasPrefix:@"[POWERCUFF]"])   return [UIColor colorWithRed:0.96 green:0.50 blue:0.50 alpha:1.0]; // coral
-    if ([content hasPrefix:@"[DST"])          return [UIColor colorWithRed:0.40 green:0.90 blue:0.88 alpha:1.0]; // teal ([DST] [DST:APPLIB] etc.)
-    if ([content hasPrefix:@"[OTA]"])         return [UIColor colorWithRed:1.00 green:0.88 blue:0.40 alpha:1.0]; // amber
-    if ([content hasPrefix:@"[ota]"])         return [UIColor colorWithRed:1.00 green:0.88 blue:0.40 alpha:1.0]; // amber (lowercase variant)
-    if ([content hasPrefix:@"[RESPRING]"])    return [UIColor colorWithRed:1.00 green:0.72 blue:0.30 alpha:1.0]; // orange
-    if ([content hasPrefix:@"[5ICON]"])       return [UIColor colorWithRed:0.98 green:0.95 blue:0.55 alpha:1.0]; // pale yellow
-    if ([content hasPrefix:@"[KRW]"])         return [UIColor colorWithRed:1.00 green:0.55 blue:0.70 alpha:1.0]; // pink
-    if ([content hasPrefix:@"[PERSIST]"])     return [UIColor colorWithRed:0.70 green:0.75 blue:0.85 alpha:1.0]; // steel blue
-    if ([content hasPrefix:@"[HSSPACE]"])     return [UIColor colorWithRed:0.50 green:0.95 blue:0.42 alpha:1.0]; // spring green
-    if ([content hasPrefix:@"[DOCKSPACE]"])   return [UIColor colorWithRed:0.50 green:0.95 blue:0.42 alpha:1.0]; // spring green
-    if ([content hasPrefix:@"[HSSCALE]"])     return [UIColor colorWithRed:0.50 green:0.95 blue:0.42 alpha:1.0]; // spring green
-    if ([content hasPrefix:@"[DOCKSCALE]"])   return [UIColor colorWithRed:0.50 green:0.95 blue:0.42 alpha:1.0]; // spring green
-    if ([content hasPrefix:@"[LAYOUT26]"])    return [UIColor colorWithRed:0.50 green:0.95 blue:0.42 alpha:1.0]; // spring green
-    if ([content hasPrefix:@"[GRAVITY]"])     return [UIColor colorWithRed:0.60 green:0.80 blue:1.00 alpha:1.0]; // sky blue
-    // Exploit chain debug prefixes
-    if ([content hasPrefix:@"[+]"])          return [UIColor colorWithRed:0.45 green:0.82 blue:0.72 alpha:1.0]; // jade green
-    if ([content hasPrefix:@"[i]"])          return [UIColor colorWithRed:0.58 green:0.72 blue:0.92 alpha:1.0]; // soft periwinkle
-    if ([content hasPrefix:@"[-]"])          return [UIColor colorWithRed:0.92 green:0.45 blue:0.38 alpha:1.0]; // warm red
+    // Mốc chuỗi chính — accent cam 3105
+    if ([content hasPrefix:@"[BOOT]"])        return accentOrange;
+    if ([content hasPrefix:@"[SESSION]"])     return accentOrange;
+    if ([content hasPrefix:@"[PLAN]"])        return accentOrange;
+    if ([content hasPrefix:@"[CLEANUP]"])     return accentOrange;
+    if ([content hasPrefix:@"[+]"])           return accentOrange;
 
-    return [UIColor colorWithWhite:0.86 alpha:1.0];
-}
-
-// White log surface: the tag palette above was tuned for the old dark theme,
-// so any still-bright color is pulled down toward readable darkness. Every
-// tag keeps its hue but stays legible on the pure-white background.
-static UIColor *colorForLogLine(NSString *line) {
-    UIColor *base = baseColorForLogLine(line);
-    CGFloat r = 0, g = 0, b = 0, a = 0;
-    if ([base getRed:&r green:&g blue:&b alpha:&a]) {
-        CGFloat luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-        if (luminance > 0.62) {
-            CGFloat k = 0.62 / luminance;
-            return [UIColor colorWithRed:r * k green:g * k blue:b * k alpha:a];
-        }
-    }
-    return base;
+    // Mọi subsystem verbose — secondary xám (đồng nhất, không 25 màu)
+    return secondary;
 }
 
 // ---------------------------------------------------------------------------
@@ -434,8 +415,8 @@ static UIColor *colorForLogLine(NSString *line) {
     self.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleCaption1]
         scaledFontForFont:[UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightRegular]];
     self.adjustsFontForContentSizeCategory = YES;
-    self.backgroundColor = UIColor.whiteColor;
-    self.textColor  = [UIColor colorWithWhite:0.18 alpha:1.0];
+    self.backgroundColor = DSLogConsoleColor();
+    self.textColor  = UIColor.labelColor;
     self.textContainerInset = UIEdgeInsetsMake(14, 16, 24, 16);
     self.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentAlways;
     _followTail = YES;

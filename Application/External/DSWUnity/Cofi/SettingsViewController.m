@@ -228,10 +228,12 @@ static NSMutableDictionary *SliderRow(NSString *title, NSString *subtitle, NSStr
     } else if (_underlyingSection == 2) {
         [self buildAboutRows];
     } else if (_underlyingSection == 5) {
-        _sectionHeaders = @[@"Background"];
-        _sectionRows = @[@[ToggleRow(@"Keep app active", kSettingsKeepAlive)]];
-        _sectionFooters = @[@"The interface always uses the pure white theme. "
-                            @"Allows the current session to continue while the app is in the background."];
+        _sectionHeaders = @[@"Theme", @"Background"];
+        _sectionRows = @[@[SegmentedRow(@"Appearance", nil, UIThemePreferenceKey,
+                                       @[@"System", @"Light", @"Dark"])],
+                         @[ToggleRow(@"Keep app active", kSettingsKeepAlive)]];
+        _sectionFooters = @[@"System follows your device appearance.",
+                           @"Allows the current session to continue while the app is in the background."];
     }
 }
 
@@ -255,25 +257,27 @@ static NSMutableDictionary *SliderRow(NSString *title, NSString *subtitle, NSStr
 #pragma mark - Root Rows
 
 - (void)buildRootRows {
-    UIColor *cyan = [UIColor colorWithRed:0.025 green:0.714 blue:0.831 alpha:1.0];
-    UIColor *blue = [UIColor colorWithRed:0.231 green:0.510 blue:0.965 alpha:1.0];
+    // 3105 style: accent cam cho mục chính, xám trung tính cho Info/Appearance,
+    // đỏ cho destructive. Icon dùng plain SF Symbol tint màu (như AppRowIcon 3105).
+    UIColor *accent = UIAccent();
+    UIColor *neutral = [UIColor secondaryLabelColor];
 
     NSArray *quickActions = @[
-        SettingsRow(@"paperplane.fill", blue, @"Telegram Contact",
+        SettingsRow(@"paperplane.fill", accent, @"Telegram Contact",
                     @"https://t.me/duydzne", nil, SettingsRowKindAction, nil),
         SettingsRow(@"xmark.circle.fill", UIColor.systemRedColor, @"Reset Settings",
                     nil, nil, SettingsRowKindAction, UIColor.systemRedColor),
     ];
 
     NSArray *menu = @[
-        SettingsRow(@"square.3.layers.3d.down.right", cyan, @"ESP Configuration",
+        SettingsRow(@"square.3.layers.3d.down.right", accent, @"ESP Configuration",
                     @"Custom display, line, box & performance options.", nil, SettingsRowKindDisclosure, nil),
     ];
 
     NSArray *more = @[
-        SettingsRow(@"paintpalette", UIColor.systemIndigoColor, @"Appearance",
+        SettingsRow(@"paintpalette", neutral, @"Appearance",
                     @"Theme and background modes.", nil, SettingsRowKindDisclosure, nil),
-        SettingsRow(@"info.circle", [UIColor colorWithRed:0.35 green:0.45 blue:0.58 alpha:1.0], @"About DSWUnity",
+        SettingsRow(@"info.circle", neutral, @"About DSWUnity",
                     @"Version and device details.", nil, SettingsRowKindDisclosure, nil),
     ];
 
@@ -330,7 +334,7 @@ static NSMutableDictionary *SliderRow(NSString *title, NSString *subtitle, NSStr
                      @[@"Always", @"Firing", @"Scoping", @"F+S"]),
         ToggleRow(@"Ignore Bots", kSettingsAimIgnoreBot),
         ToggleRow(@"Ignore Knocked", kSettingsAimIgnoreKnock),
-        ToggleRow(@"Aim Through Walls", kSettingsAimCheckVisible),
+        ToggleRow(@"Visible Check", kSettingsAimCheckVisible),
     ];
 
     _sectionHeaders = @[@"ESP Display Toggles", @"Performance", @"Aim Engine (VIP)"];
@@ -375,9 +379,7 @@ static NSMutableDictionary *SliderRow(NSString *title, NSString *subtitle, NSStr
 
 - (void)updateESPMenuButton {
     BOOL running = (esp_menu_overlay_state() == ESPMenuOverlayStateRunning);
-    UIColor *tint = running
-        ? [UIColor colorWithRed:0.025 green:0.714 blue:0.831 alpha:1.0]
-        : UIColor.labelColor;
+    UIColor *tint = running ? UIAccent() : UIColor.labelColor;
     self.espMenuButtonItem.tintColor = tint;
 }
 

@@ -17,7 +17,7 @@
 #import "MemoryUtils.h"
 #import "GameOffsets.h"
 #import "GameLogic.h"
-#import "LogTextView.h"
+#import "OffsetRegistry.h"   /* Task 17 — aim gate theo offset server */
 
 #import <mach/mach_time.h>
 #import <QuartzCore/QuartzCore.h>
@@ -65,43 +65,6 @@ static int gVelocityTrackerCount = 0;
 static uint64_t gAimLockTarget = 0;
 static int gAimLockLostFrames = 0;
 static bool gWasScoping = false;
-
-#pragma mark - Write diagnostics (observable on the Log tab)
-
-// Every kernel write issued by the engine flows through AimWrite so the
-// session log can prove the transport works on device: a per-tick report
-// shows attempted vs failed writes and the current lock state.
-static unsigned long long gWriteCalls = 0;
-static unsigned long long gWriteFails = 0;
-static unsigned long long gWriteReported = 0;
-static unsigned int      gWriteReportTick = 0;
-static bool              gFirstWriteLogged = false;
-
-template<typename T>
-static inline bool AimWrite(uint64_t address, const T &value) {
-    ++gWriteCalls;
-    bool ok = WriteAddr<T>(RemoteWriteDomain::Aim, address, value);
-    if (ok) {
-        if (!gFirstWriteLogged) {
-            gFirstWriteLogged = true;
-            log_user("[AIM] First kernel write OK (0x%llx)\n",
-                     (unsigned long long)address);
-        }
-    } else {
-        ++gWriteFails;
-    }
-    return ok;
-}
-
-static void AimReportWriteStats(bool locked) {
-    if (++gWriteReportTick < 60) return;   // ~2 s at 30 Hz
-    gWriteReportTick = 0;
-    if (gWriteCalls == gWriteReported) return;
-    log_user("[AIM] writes=%llu (+%llu) fail=%llu lock=%s\n",
-             gWriteCalls, gWriteCalls - gWriteReported, gWriteFails,
-             locked ? "yes" : "no");
-    gWriteReported = gWriteCalls;
-}
 
 #pragma mark - Small helpers
 
@@ -267,16 +230,21 @@ static bool AimWriteSteering(uint64_t myPawn,
 
     bool wrote = false;
     float zero = 0.0f;
-    wrote |= AimWrite(myPawn + GameOffsets::PlayerAuxAimResetTime, zero);
-    wrote |= AimWrite(myPawn + GameOffsets::PlayerMinAngleX, -89.0f);
-    wrote |= AimWrite(myPawn + GameOffsets::PlayerMaxAngleX, 89.0f);
+    wrote |= WriteAddr<float>(RemoteWriteDomain::Aim,
+                              myPawn + GameOffsets::PlayerAuxAimResetTime, zero);
+    wrote |= WriteAddr<float>(RemoteWriteDomain::Aim,
+                              myPawn + GameOffsets::PlayerMinAngleX, -89.0f);
+    wrote |= WriteAddr<float>(RemoteWriteDomain::Aim,
+                              myPawn + GameOffsets::PlayerMaxAngleX, 89.0f);
 
     // Scope release: restore the current rotation instead of chasing the
     // stale target quaternion (reference gWasScoping transition).
     if (gWasScoping && !isScoping) {
         Quaternion currentRot = ReadAddr<Quaternion>(myPawn + GameOffsets::PlayerAimRotation);
-        wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotation, currentRot);
-        wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotationAux, currentRot);
+        wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                       myPawn + GameOffsets::PlayerAimRotation, currentRot);
+        wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                       myPawn + GameOffsets::PlayerAimRotationAux, currentRot);
         gWasScoping = false;
         return wrote;
     }
@@ -287,8 +255,10 @@ static bool AimWriteSteering(uint64_t myPawn,
 
     if (instant) {
         // Single-shot weapons: snap exactly onto the predicted point.
-        wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotation, q);
-        wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotationAux, q);
+        wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                       myPawn + GameOffsets::PlayerAimRotation, q);
+        wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                       myPawn + GameOffsets::PlayerAimRotationAux, q);
         return wrote;
     }
 
@@ -302,8 +272,10 @@ static bool AimWriteSteering(uint64_t myPawn,
     t = AimClamp(t, 0.25f, 0.97f);
 
     Quaternion out = Quaternion::Normalized(Quaternion::Slerp(current, q, t));
-    wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotation, out);
-    wrote |= AimWrite(myPawn + GameOffsets::PlayerAimRotationAux, out);
+    wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                   myPawn + GameOffsets::PlayerAimRotation, out);
+    wrote |= WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                   myPawn + GameOffsets::PlayerAimRotationAux, out);
     return wrote;
 }
 
@@ -393,6 +365,17 @@ static bool AimWriteSteering(uint64_t myPawn,
         return outcome;
     }
 
+    /* Task 17 — OFFSET GATE (lớp sâu): aim KHÔNG chạy khi offset chưa được
+     * server cấp (key sai / crack / revoke). Fail-closed toàn bộ pass. */
+    if (!kdy_offsets_ready()) {
+        gAimLockTarget = 0;
+        gAimLockLostFrames = 0;
+        outcome.active = NO;
+        outcome.showFov = NO;
+        outcome.hasTarget = NO;
+        return outcome;
+    }
+
     uint64_t myPawn = snapshot.localPlayer;
     if (!isValidPtr(myPawn)) {
         gAimLockTarget = 0;
@@ -452,11 +435,7 @@ static bool AimWriteSteering(uint64_t myPawn,
         float dSq = dx * dx + dy * dy;
         if (dSq > selectRadiusSq) continue;
 
-        // Reference gate polarity: with "Aim Through Walls" ON (default) the
-        // visible-only filter is skipped entirely; turning it OFF restricts
-        // aim to avatars the game is actually rendering. The check uses the
-        // proven AvatarManager -> IUmaAvatar -> IsVisible chain.
-        if (!gAimCheckVisible && !IsPlayerAvatarRendered(p.pawn)) continue;
+        if (gAimCheckVisible && !IsPlayerModelVisible(p.pawn)) continue;
 
         // Reference scoring: screen distance dominates, locked target and
         // close-range enemies get multiplicative priority.
@@ -494,7 +473,6 @@ static bool AimWriteSteering(uint64_t myPawn,
 
     const bool firing = AimGetIsFiring(myPawn);
     const bool scoping = AimGetIsScoping(myPawn);
-    AimReportWriteStats(bestTarget != 0);
 
     bool shouldAim = false;
     switch (gTriggerMode) {
@@ -534,22 +512,24 @@ static bool AimWriteSteering(uint64_t myPawn,
             if (firing) {
                 Quaternion q = Quaternion::Normalized(exactQ);
                 bool forced =
-                    AimWrite(myPawn + GameOffsets::PlayerAimRotation, q) ||
-                    AimWrite(myPawn + GameOffsets::PlayerAimRotationAux, q);
+                    WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                          myPawn + GameOffsets::PlayerAimRotation, q) ||
+                    WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                          myPawn + GameOffsets::PlayerAimRotationAux, q);
                 outcome.firedRemote |= forced;
             }
 
             // Auto-fire for trigger modes that hold the trigger for the user.
             if (gTriggerMode == 1 || (gTriggerMode == 3 && firing)) {
                 uint16_t fireState = 2;
-                ++gWriteCalls;
                 bool fired = TrySetDataUInt16(myPawn, GameOffsets::PriVarFire, fireState);
-                if (!fired) ++gWriteFails;
                 outcome.firedRemote |= fired;
                 if (fired) {
                     Quaternion q = Quaternion::Normalized(exactQ);
-                    AimWrite(myPawn + GameOffsets::PlayerAimRotation, q);
-                    AimWrite(myPawn + GameOffsets::PlayerAimRotationAux, q);
+                    WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                          myPawn + GameOffsets::PlayerAimRotation, q);
+                    WriteAddr<Quaternion>(RemoteWriteDomain::Aim,
+                                          myPawn + GameOffsets::PlayerAimRotationAux, q);
                 }
             }
 
