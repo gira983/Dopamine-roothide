@@ -1,10 +1,11 @@
-CC = clang
+CC ?= clang
 
 CHOMA_DYLIB_PATH ?= 0
 CHOMA_PATH       ?= external/ChOma
 CFLAGS            = -O2 -framework Foundation -I$(CHOMA_PATH)/include
 CFLAGS_MACOS      = $(CFLAGS)
-CFLAGS_IOS        = $(CFLAGS) -isysroot $(shell xcrun --sdk iphoneos --show-sdk-path) -miphoneos-version-min=15.0 -arch arm64 -arch arm64e
+SDKROOT          ?= $(shell xcrun --sdk iphoneos --show-sdk-path 2>/dev/null)
+CFLAGS_IOS        = $(CFLAGS) -isysroot $(SDKROOT) -miphoneos-version-min=15.0 -arch arm64 -arch arm64e
 CFLAGS_IOSSIM     = $(CFLAGS) -isysroot $(shell xcrun --sdk iphonesimulator --show-sdk-path) -mios-simulator-version-min=17.0 -arch arm64
 LDFLAGS           = -lcompression
 

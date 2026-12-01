@@ -94,6 +94,8 @@ jobs:
 
       - name: Build libxpf.dylib
         run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
           SDK="$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
           make -C Application/External/DSWUnity/Cofi/XPF output/ios/libxpf.dylib \
             CC=clang SDKROOT="$SDK"
