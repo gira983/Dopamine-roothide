@@ -110,6 +110,7 @@ jobs:
 
       - name: Package IPA
         run: |
+          find Application/External/DSWUnity/Cofi/.theos -maxdepth 8 -print | head -100
           APP="$(find Application/External/DSWUnity/Cofi/.theos -type d -name 'Cofi.app' -print -quit)"
           test -n "$APP"
           echo "APP=$APP"
