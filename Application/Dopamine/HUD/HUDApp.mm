@@ -12,7 +12,7 @@
 #import "HUDMainApplicationDelegate.h"
 #import "UIApplication+Private.h"
 #import <objc/runtime.h>
-extern void UIApplicationInstantiateSingleton(Class cls);
+extern "C" void UIApplicationInstantiateSingleton(Class cls);
 
 extern "C" int DOHUDMain(int argc, char *argv[])
 {
