@@ -2,7 +2,15 @@ TARGET = iphone:clang:16.5:15.0
 ARCHS = arm64 arm64e
 INSTALL_TARGET_PROCESSES = Cofi
 
-Cofi_FILES = $(shell find . -path './XPF' -prune -o -path './resident' -prune -o -path './ollvm' -prune -o \( -name '*.m' -o -name '*.mm' -o -name '*.c' \) -print)
+Cofi_FILES = $(wildcard *.m *.mm *.c) \
+        $(wildcard Core/*.m Core/*.mm Core/*.c) \
+        $(wildcard ESP/*.m ESP/*.mm ESP/*.c) \
+        $(wildcard TaskRop/*.m TaskRop/*.mm TaskRop/*.c) \
+        $(wildcard drawing_view/*.m drawing_view/*.mm drawing_view/*.c) \
+        $(wildcard kexploit/*.m kexploit/*.mm kexploit/*.c) \
+        $(wildcard kpf/*.m kpf/*.mm kpf/*.c) \
+        $(wildcard utils/*.m utils/*.mm utils/*.c) \
+        $(wildcard api/*.m api/*.mm api/*.c)
 
 Cofi_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreFoundation Security
 Cofi_PRIVATE_FRAMEWORKS = SpringBoardServices BackBoardServices GraphicsServices IOKit
