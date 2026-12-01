@@ -1,0 +1,11 @@
+TARGET = iphone:clang:16.5:15.0
+ARCHS = arm64
+
+LIBRARY_NAME = FFESPPayload
+FFESPPayload_FILES = Dopamine/ESP/ffesp.mm
+FFESPPayload_FRAMEWORKS = UIKit Foundation QuartzCore
+FFESPPayload_CFLAGS = -fobjc-arc -Wno-everything -I$(THEOS_PROJECT_DIR)/Dopamine/ESP
+FFESPPayload_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-no_adhoc_codesign
+
+include $(THEOS)/makefiles/common.mk
+include $(THEOS)/makefiles/library.mk

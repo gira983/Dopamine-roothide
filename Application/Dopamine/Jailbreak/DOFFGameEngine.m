@@ -538,7 +538,7 @@ static NSString *readNickname(DOFreeFireBridge *b, uint64_t player)
         uint64_t attrs = rd64(bridge, localPlayer + o->PlayerAttributes);
         if (ffValid(attrs)) {
             float cur = frd32(bridge, attrs + o->RunSpeedUpScale);
-            if (isfinite(cur) && cur > 0.5f && cur < 4.0f && fabsf(cur - self.speedMultiplier) > 0.001f) {
+            if (isfinite(cur) && cur > 0.05f && cur < 100.0f && fabsf(cur - self.speedMultiplier) > 0.001f) {
                 [bridge ffWrite:attrs + o->RunSpeedUpScale from:&self->_speedMultiplier length:4];
             }
         }

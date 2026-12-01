@@ -6,6 +6,13 @@
 #import "DOFreeFireBridge.h"
 #import "DOJailbreaker.h"
 #import <libjailbreak/libjailbreak.h>
+#import "TaskRop/RemoteCall.h"
+#include <fcntl.h>
+#include <dlfcn.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 NSString * const DOFreeFireBridgeAttachDidChangeNotification = @"DOFreeFireBridgeAttachDidChange";
 
@@ -28,6 +35,9 @@ static const char *kUnityFrameworkName = "UnityFramework";
 @property (nonatomic, assign) uint64_t targetTask;
 @property (nonatomic, assign) BOOL targetTaskPinned;
 @property (nonatomic, assign) uint64_t unityBase;
+@property (nonatomic, strong) RemoteCall *payloadRC;
+@property (nonatomic, assign) BOOL payloadInjected;
+@property (nonatomic, copy) NSString *payloadTmpDir;
 @end
 
 @implementation DOFreeFireBridge
@@ -370,10 +380,149 @@ static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
     return nil;
 }
 
+// ------------------------------------------------------------ ESP payload
+
+- (int)payloadFlags
+{
+    int flags = 0;
+    if (self.espEnabled) flags |= 0x20;
+    if (self.espShowBoxes) flags |= 0x01;
+    if (self.espShowNames) flags |= 0x02;
+    if (self.espShowDistance) flags |= 0x08;
+    if (self.espShowLines) flags |= 0x10;
+    return flags;
+}
+
+- (BOOL)writeRemoteFile:(NSString *)path data:(const void *)data length:(size_t)len
+{
+    if (!self.payloadRC || !path.length || !data || !len) return NO;
+    uint64_t buf = self.payloadRC.trojanMem;
+    if (!buf) return NO;
+
+    [self.payloadRC remote_write:buf string:path.UTF8String];
+    int fd = (int)[self.payloadRC doRemoteCallStableWithTimeout:2000
+                                                   functionName:(char *)"open"
+                                                functionPointer:(void *)open
+                                                          args:(uint64_t[]){buf, O_WRONLY | O_CREAT | O_TRUNC, 0644}
+                                                      argCount:3];
+    if (fd <= 0) {
+        DOKRWLog(@"ff: payload open(%@) -> %d", path, fd);
+        return NO;
+    }
+
+    const uint8_t *p = (const uint8_t *)data;
+    size_t left = len;
+    while (left) {
+        size_t chunk = left > 0xF00 ? 0xF00 : left;
+        if (![self.payloadRC remote_write:buf from:p size:chunk]) break;
+        NSUInteger w = [self.payloadRC doRemoteCallStableWithTimeout:2000
+                                                        functionName:(char *)"write"
+                                                     functionPointer:(void *)write
+                                                               args:(uint64_t[]){fd, buf, chunk}
+                                                           argCount:3];
+        if (w != chunk) break;
+        p += chunk;
+        left -= chunk;
+    }
+    [self.payloadRC doRemoteCallStableWithTimeout:2000
+                                     functionName:(char *)"close"
+                                  functionPointer:(void *)close
+                                            args:(uint64_t[]){fd}
+                                        argCount:1];
+    return left == 0;
+}
+
+- (void)pushPayloadConfig
+{
+    if (!self.payloadRC || !self.payloadTmpDir.length) return;
+    char cfg[64] = {0};
+    snprintf(cfg, sizeof(cfg), "flags=%d\n", [self payloadFlags]);
+    NSString *path = [self.payloadTmpDir stringByAppendingPathComponent:@"kfun_esp.cfg"];
+    [self writeRemoteFile:path data:cfg length:strlen(cfg)];
+}
+
+- (BOOL)injectPayload
+{
+    if (self.payloadInjected) {
+        [self pushPayloadConfig];
+        return YES;
+    }
+    if (!self.attached) {
+        DOKRWLog(@"ff: payload inject skipped (not attached)");
+        return NO;
+    }
+
+    NSString *localPath = [[NSBundle mainBundle] pathForResource:@"FFESPPayload" ofType:@"dylib"];
+    NSData *img = localPath ? [NSData dataWithContentsOfFile:localPath] : nil;
+    if (!img.length) {
+        DOKRWLog(@"ff: FFESPPayload.dylib missing from app bundle");
+        return NO;
+    }
+
+    if (!self.payloadRC) {
+        self.payloadRC = [[RemoteCall alloc] initWithProcess:@"FreeFire" useMigFilterBypass:YES];
+    }
+    if (!self.payloadRC) {
+        DOKRWLog(@"ff: payload RemoteCall init failed");
+        return NO;
+    }
+
+    uint64_t buf = self.payloadRC.trojanMem;
+    if (!buf) {
+        DOKRWLog(@"ff: payload trojanMem=0");
+        return NO;
+    }
+
+    [self.payloadRC remote_write:buf string:"TMPDIR"];
+    uint64_t env = [self.payloadRC doRemoteCallStableWithTimeout:2000
+                                                    functionName:(char *)"getenv"
+                                                 functionPointer:(void *)getenv
+                                                           args:(uint64_t[]){buf}
+                                                       argCount:1];
+    char tmp[512] = {0};
+    if (!env || ![self.payloadRC remoteRead:env to:tmp size:sizeof(tmp) - 1]) {
+        DOKRWLog(@"ff: payload getenv(TMPDIR) failed");
+        return NO;
+    }
+    NSString *dir = [NSString stringWithUTF8String:tmp];
+    if (!dir.length) {
+        DOKRWLog(@"ff: payload TMPDIR empty");
+        return NO;
+    }
+    if (![dir hasSuffix:@"/"]) dir = [dir stringByAppendingString:@"/"];
+    self.payloadTmpDir = dir;
+
+    NSString *remotePath = [dir stringByAppendingString:@"FFESPPayload.dylib"];
+    if (![self writeRemoteFile:remotePath data:img.bytes length:img.length]) {
+        DOKRWLog(@"ff: payload dylib write failed");
+        return NO;
+    }
+    [self pushPayloadConfig];
+
+    [self.payloadRC remote_write:buf string:remotePath.UTF8String];
+    uint64_t handle = [self.payloadRC doRemoteCallStableWithTimeout:5000
+                                                       functionName:(char *)"dlopen"
+                                                    functionPointer:(void *)dlopen
+                                                              args:(uint64_t[]){buf, RTLD_NOW}
+                                                          argCount:2];
+    if (!handle) {
+        DOKRWLog(@"ff: payload dlopen failed");
+        return NO;
+    }
+
+    self.payloadInjected = YES;
+    DOKRWLog(@"ff: payload injected handle=0x%llx tmp=%s", (unsigned long long)handle, tmp);
+    [self pushPayloadConfig];
+    return YES;
+}
+
 - (void)detach
 {
     if (!self.attached && self.targetProc == 0) return;
     DOKRWLog(@"ff: detach pid=%d", self.attachedPid);
+
+    self.espEnabled = NO;
+    [self pushPayloadConfig];
 
     _attached = NO;
     _attachedPid = 0;

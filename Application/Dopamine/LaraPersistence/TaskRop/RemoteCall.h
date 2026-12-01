@@ -77,6 +77,7 @@ int disable_excguard_kill(uint64_t task);
     uint64_t _secondThreadReturnTrap;
     bool _liveContainerRuntime;
     uint64_t _vmMap;
+    uint64_t _procAddr;
     bool _trojanMemIsStackFallback;
     uint64_t _trojanMemScratchOffset;
     bool _success; // = true;

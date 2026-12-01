@@ -183,6 +183,13 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
         }
     }
 
+    if ([key isEqualToString:@"espEnabled"] && on) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            [bridge injectPayload];
+        });
+    }
+    [bridge pushPayloadConfig];
+
     DOKRWLog(@"ff: function %@ -> %@", key, on ? @"on" : @"off");
 }
 

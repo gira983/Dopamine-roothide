@@ -149,6 +149,13 @@ jobs:
           make -C Application -f Makefile.linux -j"$(nproc)" \
             FFKRW_BASE_APP="$GITHUB_WORKSPACE/base/ipa/Payload/FFKRW.app"
 
+      - name: Build ESP payload
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          export PATH="$RUNNER_TEMP/ldid:$PATH"
+          make -C Application -f Makefile.payload -j"$(nproc)"
+          test -f "$GITHUB_WORKSPACE/Application/.theos/obj/debug/arm64/FFESPPayload.dylib"
+
       - name: Sign and package IPA
         run: |
           export PATH="$RUNNER_TEMP/ldid:$PATH"
@@ -158,6 +165,11 @@ jobs:
           ldid -S"$GITHUB_WORKSPACE/Application/Dopamine/Dopamine.entitlements" "$BIN"
           cp "$BIN" "$APP/FFKRW"
           chmod 755 "$APP/FFKRW"
+          PAYLOAD="$GITHUB_WORKSPACE/Application/.theos/obj/debug/arm64/FFESPPayload.dylib"
+          test -f "$PAYLOAD"
+          cp "$PAYLOAD" "$APP/FFESPPayload.dylib"
+          chmod 755 "$APP/FFESPPayload.dylib"
+          ldid -S"$GITHUB_WORKSPACE/Application/Dopamine/Dopamine.entitlements" "$APP/FFESPPayload.dylib"
           rm -rf "$APP/_CodeSignature"
           python3 - "$APP/Info.plist" <<'PY'
           import plistlib, sys

@@ -30,6 +30,11 @@ extern NSString * const DOFreeFireBridgeAttachDidChangeNotification;
 // UnityFramework base through the kernel chain. Returns nil on success.
 - (nullable NSError *)attachWithError:(NSError **)error;
 
+// Injects the in-process ESP payload into FreeFire and pushes the live
+// kfun_esp.cfg flags. Safe to call repeatedly; only the first call injects.
+- (BOOL)injectPayload;
+- (void)pushPayloadConfig;
+
 // Drops the connection and disables the function layer.
 - (void)detach;
 

@@ -30,6 +30,7 @@
 #import "offsets.h"
 #import "darksword.h"
 #import "utils.h"
+#include <libjailbreak/primitives.h>
 
 extern int proc_name(int pid, void *buffer, uint32_t buffersize);
 extern int proc_pidpath(int pid, void *buffer, uint32_t buffersize);
@@ -1020,27 +1021,8 @@ void mig_bypass_monitor_threads(uint64_t thread1, uint64_t thread2) { }
 // bool remote_read(uint64_t src, void *dst, uint64_t size)
 - (BOOL)remoteRead:(uint64_t)src to:(void *)dst size:(uint64_t)size
 {
-    if (!src || !dst || !size) return false;
-    uint64_t dstAddr = (uint64_t)(uintptr_t)dst;
-    uint64_t until = src + size;
-
-    while (src < until) {
-        uint64_t remaining = until - src;
-        uint64_t offs      = src & PAGE_MASK;
-        uint64_t roundUp   = (src + PAGE_SIZE) & ~PAGE_MASK;
-        uint64_t copyCount = (roundUp - src < remaining) ? (roundUp - src) : remaining;
-        uint64_t pageAddr  = src & ~PAGE_MASK;
-
-        struct vmshmem *page = [self get_shmemForPage:pageAddr];
-        if (!page) {
-            printf("(rc) remote_read failed: unable to find remote page\n");
-            return false;
-        }
-        memcpy((void *)(uintptr_t)dstAddr, (void *)(uintptr_t)(page->localAddress + offs), (size_t)copyCount);
-        src     += copyCount;
-        dstAddr += copyCount;
-    }
-    return true;
+    if (!src || !dst || !size || !_procAddr) return false;
+    return proc_vreadbuf(_procAddr, (const void *)src, dst, size) == 0;
 }
 
 // uint64_t remote_read64(uint64_t src)
@@ -1094,29 +1076,8 @@ void mig_bypass_monitor_threads(uint64_t thread1, uint64_t thread2) { }
 // bool remote_write(uint64_t dst, const void *src, uint64_t size)
 - (BOOL)remote_write:(uint64_t)dst from:(const void *)src size:(uint64_t)size
 {
-    if (!src || !dst || !size) return false;
-    
-    uint64_t srcAddr = (uint64_t)(uintptr_t)src;
-    uint64_t until   = dst + size;
-
-    while (dst < until) {
-        uint64_t remaining = until - dst;
-        uint64_t offs      = dst & PAGE_MASK;
-        uint64_t roundUp   = (dst + PAGE_SIZE) & ~PAGE_MASK;
-        uint64_t copyCount = (roundUp - dst < remaining) ? (roundUp - dst) : remaining;
-        uint64_t pageAddr  = dst & ~PAGE_MASK;
-
-        struct vmshmem *page = [self get_shmemForPage:pageAddr];
-        if (!page) {
-            printf("(rc) remote_write failed: unable to find remote page\n");
-            return false;
-        }
-
-        memcpy((void *)(uintptr_t)(page->localAddress + offs), (const void *)(uintptr_t)srcAddr, (size_t)copyCount);
-        dst     += copyCount;
-        srcAddr += copyCount;
-    }
-    return true;
+    if (!src || !dst || !size || !_procAddr) return false;
+    return proc_vwritebuf(_procAddr, (const void *)dst, src, size) == 0;
 }
 
 //bool remote_write64(uint64_t dst, uint64_t val)
@@ -1194,6 +1155,7 @@ void mig_bypass_monitor_threads(uint64_t thread1, uint64_t thread2) { }
     }
     printf("(rc) process: %s, pid: %u\n",  process, ds_kread32(procAddr + off_proc_p_pid));
     _taskAddr = proc_task(procAddr);
+    _procAddr = procAddr;
     if (!_taskAddr) {
         return -1;
     }
@@ -3161,6 +3123,7 @@ static const char *rc_ios16_pacia_mode_name(int mode) {
     }
     printf("(rc) process: %s, pid: %u\n",  process, ds_kread32(procAddr + off_proc_p_pid));
     _taskAddr = proc_task(procAddr);
+    _procAddr = procAddr;
     if (!_taskAddr) {
         return -1;
     }

@@ -19,6 +19,25 @@
 static inline UIColor *ffEnemyColor(void) { return [UIColor colorWithRed:1.0 green:0.25 blue:0.25 alpha:0.9]; }
 static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 green:0.8 blue:0.4 alpha:0.9]; }
 
+// Keep the overlay's backing view at the full scene size through rotations.
+// The window itself follows the scene; the root view needs the new bounds so
+// drawFrame's self.bounds.size matches the game's screen after a turn.
+@interface DOESPOverlayRootController : UIViewController
+@end
+
+@implementation DOESPOverlayRootController
+- (void)viewDidLayoutSubviews
+{
+    [super viewDidLayoutSubviews];
+    if (self.view.superview) self.view.frame = self.view.superview.bounds;
+}
+- (void)viewWillTransitionToSize:(CGSize)size withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator
+{
+    [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
+    self.view.frame = CGRectMake(0, 0, size.width, size.height);
+}
+@end
+
 @implementation DOESPOverlayView
 
 + (instancetype)sharedOverlay
@@ -43,11 +62,12 @@ static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 gre
         window.hidden = NO;
         window.userInteractionEnabled = NO;
         window.backgroundColor = [UIColor clearColor];
-        window.rootViewController = [UIViewController new];
 
         DOESPOverlayView *view = [[self alloc] initWithFrame:window.bounds];
         view.backgroundColor = [UIColor clearColor];
-        window.rootViewController.view = view;
+        DOESPOverlayRootController *root = [DOESPOverlayRootController new];
+        root.view = view;
+        window.rootViewController = root;
 
         inst = view;
         objc_setAssociatedObject(view, "window", window, OBJC_ASSOCIATION_RETAIN);
