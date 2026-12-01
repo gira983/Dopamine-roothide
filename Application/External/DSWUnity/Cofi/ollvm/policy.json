@@ -1,0 +1,114 @@
+{
+    "globals": {
+        "aesSeed": 20260927
+    },
+    "src_root": "__SRC_ROOT__",
+    "policy_map": {
+        "mod_common": {
+            "enable-dump": false,
+            "enable-acdobf": true,
+            "indibran-use-stack": false,
+            "indibran-enc-jump-target": false,
+            "enable-antihook": true,
+            "enable-antidbg": true,
+            "#note-1": "acd OFF vi app tu dung objc_getClass khanhduy — rename IMP se lam vo license gate",
+            "#note-2": "antihook + antidbg ON theo yeu cau — fco van OFF de tranh xung dot voi license gate",
+            "#note-3": "use-stack OFF tu run #5: indibr copy bang BlockAddress ca TU vao stack cho TUNG nhanh → UnityMath.mm (78 func C++) IR phinh GB → clang treo 45ph. UseStack OFF = nhanh nhieu, van giu indirect jump qua bang global",
+            "#note-4": "ACD (enable-acdobf) BAT theo yeu cau test — CANH BAO: co the crash, co the lam +load khong chay, co the vo objc_getClass. Neu app crash ngay khi khoi dong hoac license gate fail => TAT LAI ngay"
+        },
+        "f_light": {
+            "enable-strcry": true,
+            "strcry_prob": 100,
+            "enable-subobf": true,
+            "sub_prob": 30,
+            "sub_loop": 1,
+            "#muc_dung": "UI + phu: ma hoa string + thay the toan hoc, khong anh huong hieu nang"
+        },
+        "f_safe": {
+            "base": "f_light",
+            "enable-constenc": true,
+            "constenc_subxor": true,
+            "constenc_subxor_prob": 40,
+            "constenc_times": 1,
+            "enable-indibran": true,
+            "#muc_dung": "kernel exploit / ROP / race: KHONG fla-bcf de giu timing, van ma hoa const + indirect branch"
+        },
+        "f_core": {
+            "base": "f_safe",
+            "enable-cffobf": true,
+            "enable-splitobf": true,
+            "split_num": 3,
+            "sub_prob": 50,
+            "#muc_dung": "Core engine: fla + strenc + constenc + sub + indibr — bao ve offsets va memory logic"
+        },
+        "f_core_noindibr": {
+            "base": "f_core",
+            "enable-indibran": false,
+            "#muc_dung": "f_core NHUNG tat indibr — cho file co ham rat lon (BlockAddress table khong lo) gay crash codegen cua brew clang tren arm64e (run #4: ESPDrawOverlay.m, exit 139, MCSymbol::getSection)"
+        },
+        "f_max": {
+            "base": "f_core",
+            "enable-bcfobf": true,
+            "bcf_prob": 40,
+            "bcf_loop": 1,
+            "bcf_cond_compl": 3,
+            "enable-funcwra": true,
+            "fw_prob": 20,
+            "fw_times": 1,
+            "constenc_togv": true,
+            "constenc_togv_prob": 50,
+            "sub_prob": 60,
+            "#muc_dung": "License chain (day du 12 ky thuat) — CHI DUNG KHI file nho; voi file lon se timeout 300s hoac OOM roi tu dong xuong f_safe (run #10: ca 3 file license deu bi the)"
+        },
+        "f_max_lite": {
+            "base": "f_core",
+            "enable-bcfobf": true,
+            "bcf_prob": 25,
+            "bcf_loop": 1,
+            "bcf_cond_compl": 3,
+            "enable-splitobf": false,
+            "constenc_togv": true,
+            "constenc_togv_prob": 50,
+            "sub_prob": 60,
+            "#muc_dung": "License chain BAN NHE (run #11): f_max bo funcwra + split, ha bcf 40->25. Run #10: khanhduy.mm OOM kill (rc=137), DuyServer.mm + ESPInstallerViewController.m timeout 300s o muc f_max -> retry xuong f_safe (mat fla/bcf/sub60). Ban nay giu ~10/12 ky thuat (strenc + sub 60 + constenc + constenc_togv + indibr + fla + bcf 25) va du nhe de chay duoi 300s. Neu van cham -> ladder auto f_safe nhu cu."
+        }
+    },
+    "policies": [
+        {
+            "module": "/.*",
+            "policy": "mod_common"
+        },
+        {
+            "module": "/.*",
+            "func": ".*",
+            "policy": "f_light"
+        },
+        {
+            "module": "/.*Cofi/(kexploit|TaskRop|kpf|utils)/.*\\.(m|mm)",
+            "func": ".*",
+            "policy": "f_safe"
+        },
+        {
+            "module": "/.*Cofi/(Core|drawing_view|ESP)/.*\\.(m|mm)",
+            "func": ".*",
+            "policy": "f_core"
+        },
+        {
+            "module": "/.*DarkSwordMemoryProvider\\.m",
+            "func": ".*",
+            "policy": "f_core"
+        },
+        {
+            "module": "/.*(khanhduy\\.mm|DuyServer\\.mm|ESPInstallerViewController\\.m)",
+            "func": ".*",
+            "policy": "f_max_lite",
+            "#note": "Run #11: chuyen tu f_max sang f_max_lite — run #10 ca 3 file nay deu timeout/OOM o f_max roi bi ha xuong f_safe (bao ho yeu); f_max_lite dam bao giu duoc fla+bcf thay vi roi xuong f_safe"
+        },
+        {
+            "module": "/.*Cofi/ESP/ESPDrawOverlay\\.m",
+            "func": ".*",
+            "policy": "f_core_noindibr",
+            "#note": "Entry CUOI de cao nhat (PassUtils: rule sau de rule truoc). Run #4: file nay (ham 357 dong) crash codegen voi indibr —tat indibr, giu fla/split/strenc/constenc/sub"
+        }
+    ]
+}

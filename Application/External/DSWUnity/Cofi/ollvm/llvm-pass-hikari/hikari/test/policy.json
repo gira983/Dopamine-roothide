@@ -1,0 +1,97 @@
+{
+    "globals": {
+    },
+    "policy_map": {
+        "test_func_pol": {
+            "enable-antihook": false,
+            "ah_inline": false,
+            "ah_objcruntime": false,
+            "ah_antirebind": false,
+
+            "enable-fco": false,
+
+            "enable-adb": false,
+            "adb_prob": 40,
+
+            "enable-strcry": false,
+            "strcry_prob": 100,
+
+            "enable-splitobf": false,
+            "split_num": 2,
+
+            "enable-bcfobf": false,
+            "bcf_prob": 70,
+            "bcf_loop": 1,
+            "bcf_cond_compl": 3,
+            "bcf_onlyjunkasm": false,
+            "bcf_junkasm": false,
+            "bcf_junkasm_maxnum": 4,
+            "bcf_junkasm_minnum": 2,
+            "bcf_createfunc": false,
+
+            "enable-cffobf": true,
+
+            "enable-subobf": false,
+            "sub_loop": 1,
+            "sub_prob": 50,
+
+            "enable-constenc": false,
+            "constenc_subxor": false,
+            "constenc_subxor_prob": 40,
+            "constenc_togv": false,
+            "constenc_togv_prob": 50,
+            "constenc_times": 1,
+
+            "enable-indibran": false,
+
+            "enable-funcwra": false,
+            "fw_times": 2,
+            "fw_prob": 30,
+
+            "enable-dump": false
+        },
+        "test_mod_pol": {
+            "enable-acdobf": false,
+            "acd-use-initialize": false,
+            "acd-rename-methodimp": false,
+
+            "fco_flag": -1,
+            "fcoconfig": "+-x/",
+
+            "adbextirpath": "",
+
+            "indibran-use-stack": false,
+            "indibran-enc-jump-target": false,
+
+            "#obf-up-1": "bcf-volatile-opaque: load opaque-predicate inputs volatile -> optimizer khong the const-fold predicate (mac dinh true)",
+            "bcf-volatile-opaque": true,
+            "#obf-up-2": "fla-enc-state: affine-encode dispatcher state E(c)=((c^K)*M+A) -> store value khong con tuong quan case value (mac dinh true)",
+            "fla-enc-state": true,
+            "#obf-up-3": "strcry-key-gv: key giai ma luu trong GV rieng, doc volatile -> khong con 'xor [mem], imm' (mac dinh true)",
+            "strcry-key-gv": true,
+            "#obf-up-4": "MBA substitution (ke ca depth-2 De Morgan composite) + random symbol names + shuffled indibr indices: luon bat, khong co flag",
+            "#obf-up-5": "bcf-mixed-opaque: tron 3 dang opaque predicate (legacy 40% / srem-even 30% / MBA parity 30%) (mac dinh true)",
+            "bcf-mixed-opaque": true,
+            "#obf-up-6": "bcf-junk-alu: junk ALU state machine (private GV + volatile store) trong altered block (mac dinh true)",
+            "bcf-junk-alu": true,
+            "#obf-up-7": "bcf-extra-layer: 30% co hoi wrap them lop opaque thu hai ( cung shape bcf_loop>1) (mac dinh true)",
+            "bcf-extra-layer": true,
+            "#obf-up-8": "strcry-rolling-key: key rolling cur=cur*P+Q tu seed volatile, key array tinh chi la decoy (mac dinh true)",
+            "strcry-rolling-key": true,
+
+            "enable-dump": true
+        }
+    },
+    "policies": [
+        {
+            "module": "test1.c",
+            "policy": "test_mod_pol"
+        },
+        {
+            "module": "test.c",
+            "func": ".*",
+            "policy": "test_func_pol"
+        }
+    ]
+}
+
