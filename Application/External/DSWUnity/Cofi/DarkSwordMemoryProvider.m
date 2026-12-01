@@ -72,6 +72,12 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
         return self;
     }
 
+    uint32_t extmodOffset = 0x438; // task->extmod_statistics on 20G75 (iOS 16.6)
+    uint64_t extmodZeros[6] = {0};
+    kwritebuf(_taskAddress + extmodOffset, extmodZeros, sizeof(extmodZeros));
+    printf("[DarkSwordMemoryProvider] extmod zeroed: task=0x%llx off=0x%x\n",
+           _taskAddress, extmodOffset);
+
     printf("[DarkSwordMemoryProvider] initialized: proc=0x%llx task=0x%llx vmMap=0x%llx\n",
            _procAddress, _taskAddress, _vmMapAddress);
     _ready = YES;
