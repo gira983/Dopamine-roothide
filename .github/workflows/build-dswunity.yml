@@ -96,9 +96,10 @@ jobs:
         run: |
           export THEOS="$RUNNER_TEMP/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
-          SDK="$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
+          export SDKROOT="$THEOS/sdks/iPhoneOS16.5.sdk"
+          export CPATH="$SDKROOT/usr/include"
           make -C Application/External/DSWUnity/Cofi/XPF output/ios/libxpf.dylib \
-            CC=clang SDKROOT="$SDK"
+            CC=clang SDKROOT="$SDKROOT"
           ls -lh Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib
 
       - name: Build Cofi
