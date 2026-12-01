@@ -1,0 +1,122 @@
+name: "linux build DSWUnity Cofi ipa"
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y software-properties-common wget
+          wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key | sudo tee /etc/apt/trusted.gpg.d/llvm.asc >/dev/null
+          sudo add-apt-repository -y "deb http://apt.llvm.org/noble/ llvm-toolchain-noble-19 main"
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang-19 lld-19 llvm-19 libssl-dev libplist-dev libarchive-dev pkg-config zip unzip git curl make
+
+      - name: Install Theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$RUNNER_TEMP/theos"
+          git clone --filter=blob:none --sparse https://github.com/theos/sdks.git "$RUNNER_TEMP/sdks"
+          cd "$RUNNER_TEMP/sdks"
+          git sparse-checkout set iPhoneOS16.5.sdk
+          rm -rf "$RUNNER_TEMP/theos/sdks"
+          mv "$RUNNER_TEMP/sdks" "$RUNNER_TEMP/theos/sdks"
+
+      - name: Build ldid
+        run: |
+          git clone --depth 1 https://github.com/ProcursusTeam/ldid.git "$RUNNER_TEMP/ldid"
+          make -C "$RUNNER_TEMP/ldid" -j"$(nproc)"
+          mkdir -p "$RUNNER_TEMP/bin"
+          cp "$RUNNER_TEMP/ldid/ldid" "$RUNNER_TEMP/bin/ldid"
+          chmod +x "$RUNNER_TEMP/bin/ldid"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Install Linux iOS toolchain wrappers
+        run: |
+          THEOS="$RUNNER_TEMP/theos"
+          BIN="$THEOS/toolchain/linux/iphone/bin"
+          mkdir -p "$BIN"
+          cat > "$BIN/clang" <<'EOF'
+          #!/bin/sh
+          exec clang-19 -target arm64-apple-ios15.0 "$@"
+          EOF
+          cat > "$BIN/clang++" <<'EOF'
+          #!/bin/sh
+          exec clang++-19 -target arm64-apple-ios15.0 "$@"
+          EOF
+          cat > "$BIN/ld" <<'EOF'
+          #!/bin/sh
+          case " $* " in *" -arch "*) ;; *) set -- -arch arm64 "$@" ;; esac
+          case " $* " in *" -platform_version "*) ;; *) set -- -platform_version ios 15.0 15.0 "$@" ;; esac
+          exec ld64.lld-19 "$@"
+          EOF
+          cat > "$BIN/lipo" <<'EOF'
+          #!/bin/sh
+          exec llvm-lipo-19 "$@"
+          EOF
+          cat > "$BIN/strip" <<'EOF'
+          #!/bin/sh
+          exec llvm-strip-19 "$@"
+          EOF
+          cat > "$BIN/codesign_allocate" <<'EOF'
+          #!/bin/sh
+          exec /bin/true
+          EOF
+          chmod +x "$BIN"/*
+          for t in clang clang++ ld lipo strip codesign_allocate; do
+            ln -sf "$t" "$BIN/arm64-apple-darwin14-$t"
+          done
+          rm -rf "$THEOS/toolchain/Linux"
+          ln -s linux "$THEOS/toolchain/Linux"
+
+      - name: Prepare ChOma include symlink
+        run: |
+          CHOMA_INCLUDE="Application/External/DSWUnity/Cofi/XPF/external/ChOma/include/choma"
+          mkdir -p "$(dirname "$CHOMA_INCLUDE")"
+          rm -f "$CHOMA_INCLUDE"
+          ln -s ../src "$CHOMA_INCLUDE"
+          ls -la "$CHOMA_INCLUDE"
+
+      - name: Build libxpf.dylib
+        run: |
+          SDK="$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
+          make -C Application/External/DSWUnity/Cofi/XPF output/ios/libxpf.dylib \
+            CC=clang SDKROOT="$SDK"
+          ls -lh Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib
+
+      - name: Build Cofi
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
+          make -C Application/External/DSWUnity/Cofi -f Makefile.linux package
+
+      - name: Package IPA
+        run: |
+          APP="$(find Application/External/DSWUnity/Cofi/.theos -type d -name 'Cofi.app' -print -quit)"
+          test -n "$APP"
+          echo "APP=$APP"
+          mkdir -p out/Payload
+          cp -a "$APP" out/Payload/Cofi.app
+          cp Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib out/Payload/Cofi.app/libxpf.dylib
+          cd out && zip -qry ../Cofi-linux.ipa Payload
+          ls -lh ../Cofi-linux.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Cofi-linux
+          path: Cofi-linux.ipa
+          if-no-files-found: error
