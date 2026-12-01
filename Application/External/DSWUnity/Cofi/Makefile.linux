@@ -1,0 +1,21 @@
+TARGET = iphone:clang:16.5:15.0
+ARCHS = arm64 arm64e
+INSTALL_TARGET_PROCESSES = Cofi
+
+Cofi_FILES = $(shell find . -path './XPF' -prune -o -path './resident' -prune -o \( -name '*.m' -o -name '*.mm' -o -name '*.c' \) -print)
+
+Cofi_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreFoundation Security
+Cofi_PRIVATE_FRAMEWORKS = SpringBoardServices BackBoardServices GraphicsServices IOKit
+
+Cofi_CFLAGS = -fobjc-arc -fobjc-weak \
+	-I. -I./Core -I./ESP -I./TaskRop -I./drawing_view \
+	-I./kexploit -I./kpf -I./utils \
+	-I./XPF/src -I./XPF/external/ChOma/include
+
+Cofi_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-rpath,@executable_path \
+	-L$(THEOS_PROJECT_DIR)/../BaseBin/XPF/output/ios -lxpf
+
+Cofi_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/../../Dopamine/Dopamine.entitlements
+
+include $(THEOS)/makefiles/common.mk
+include $(THEOS)/makefiles/application.mk
