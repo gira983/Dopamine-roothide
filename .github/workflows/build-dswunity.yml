@@ -2,6 +2,8 @@ name: "linux build DSWUnity Cofi ipa"
 
 on:
   workflow_dispatch:
+  push:
+    branches: [dswunity-15-26]
 
 permissions:
   contents: read
