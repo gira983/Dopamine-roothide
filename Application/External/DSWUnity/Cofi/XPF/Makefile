@@ -2,7 +2,7 @@ CC ?= clang
 
 CHOMA_DYLIB_PATH ?= 0
 CHOMA_PATH       ?= external/ChOma
-CFLAGS            = -O2 -framework Foundation -I$(CHOMA_PATH)/include
+CFLAGS            = -O2 -framework Foundation -I$(CHOMA_PATH)/include -I$(THEOS_PROJECT_DIR)/../../../BaseBin/_external/include
 CFLAGS_MACOS      = $(CFLAGS)
 SDKROOT          ?= $(THEOS)/sdks/iPhoneOS16.5.sdk
 CFLAGS_IOS        = $(CFLAGS) -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -miphoneos-version-min=15.0 -arch arm64 -arch arm64e
