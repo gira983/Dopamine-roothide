@@ -377,6 +377,12 @@ static BOOL DOKRWLooksLikeKernelPointer(uint64_t value)
              pid, (unsigned long long)ffProc, (unsigned long long)base);
 
     [[NSNotificationCenter defaultCenter] postNotificationName:DOFreeFireBridgeAttachDidChangeNotification object:self];
+
+    if (self.espEnabled) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+            [self injectPayload];
+        });
+    }
     return nil;
 }
 
