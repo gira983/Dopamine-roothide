@@ -5,6 +5,9 @@
 #import "TaskRop/VM.h"
 
 #import <mach/mach.h>
+#import <spawn.h>
+#import <unistd.h>
+#import <crt_externs.h>
 #import <mach-o/loader.h>
 #import <math.h>
 
