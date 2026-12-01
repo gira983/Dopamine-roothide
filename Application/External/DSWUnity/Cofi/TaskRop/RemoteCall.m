@@ -19,6 +19,7 @@
 #import <string.h>
 
 #import "RemoteCall.h"
+#import <sys/mman.h>
 #import "../VPhoneDebug.h"
 #import "VM.h"
 #import "Exception.h"
