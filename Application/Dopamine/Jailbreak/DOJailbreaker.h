@@ -19,7 +19,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 // Appends a timestamped line to /var/mobile/Documents/DopamineKernelRW.log.
 // Falls back to the app container if that path is not writable.
+#ifdef __cplusplus
+extern "C" {
+#endif
 void DOKRWLog(NSString *format, ...) NS_FORMAT_FUNCTION(1,2);
+#ifdef __cplusplus
+}
+#endif
 NSString *DOKRWLogPath(void);
 int DOKRWHelperMain(const char *socketPath);
 
