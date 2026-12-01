@@ -11,6 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable instancetype)sharedOverlay;
 - (void)show;
 - (void)hide;
++ (instancetype)overlayView;
 @end
 
 NS_ASSUME_NONNULL_END

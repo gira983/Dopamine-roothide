@@ -50,7 +50,7 @@ BOOL IsHUDEnabled(void)
         return NO;
     }
 
-    log_debug(OS_LOG_DEFAULT, "spawned %{public}s -check pid = %{public}d", executablePath, task_pid);
+    log_debug(OS_LOG_DEFAULT, "spawned %s -check pid = %d", executablePath, task_pid);
     
     int status;
     do {
@@ -101,7 +101,7 @@ void SetHUDEnabled(BOOL isEnabled)
             return;
         }
 
-        log_debug(OS_LOG_DEFAULT, "spawned %{public}s -hud pid = %{public}d", executablePath, task_pid);
+        log_debug(OS_LOG_DEFAULT, "spawned %s -hud pid = %d", executablePath, task_pid);
 
         int unused;
         waitpid(task_pid, &unused, WNOHANG);
@@ -124,7 +124,7 @@ void SetHUDEnabled(BOOL isEnabled)
             return;
         }
 
-        log_debug(OS_LOG_DEFAULT, "spawned %{public}s -exit pid = %{public}d", executablePath, task_pid);
+        log_debug(OS_LOG_DEFAULT, "spawned %s -exit pid = %d", executablePath, task_pid);
 
         int status;
         do {

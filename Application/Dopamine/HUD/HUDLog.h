@@ -2,10 +2,10 @@
 #define HUDLog_h
 #import "DOJailbreaker.h"
 #ifndef log_debug
-#define log_debug(os, fmt, ...) DOKRWLog(fmt, ##__VA_ARGS__)
+#define log_debug(os, fmt, ...) DOKRWLog(@"[HUD] " fmt, ##__VA_ARGS__)
 #endif
 #ifndef log_error
-#define log_error(os, fmt, ...) DOKRWLog(fmt, ##__VA_ARGS__)
+#define log_error(os, fmt, ...) DOKRWLog(@"[HUD] " fmt, ##__VA_ARGS__)
 #endif
 #ifndef NOTIFY_DISMISSAL_HUD
 #define NOTIFY_DISMISSAL_HUD "ch.xxtou.hudapp.notification.dismiss"
