@@ -117,6 +117,7 @@ jobs:
           echo "APP=$APP"
           mkdir -p out/Payload
           cp -a "$APP" out/Payload/Cofi.app
+          cp Application/External/DSWUnity/Cofi/Info.plist out/Payload/Cofi.app/Info.plist
           cp Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib out/Payload/Cofi.app/libxpf.dylib
           cd out && zip -qry ../Cofi-linux.ipa Payload
           ls -lh ../Cofi-linux.ipa
