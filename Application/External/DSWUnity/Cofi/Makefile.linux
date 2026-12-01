@@ -24,7 +24,7 @@ Cofi_CFLAGS = -fobjc-arc -fobjc-weak -Wno-nullability-completeness -Wno-deprecat
 Cofi_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-rpath,@executable_path \
 	-L$(THEOS_PROJECT_DIR)/XPF/output/ios -lxpf
 
-Cofi_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/../../Dopamine/Dopamine.entitlements
+Cofi_CODESIGN_FLAGS = -S$(THEOS_PROJECT_DIR)/../../../Dopamine/Dopamine.entitlements
 
 include $(THEOS)/makefiles/common.mk
 include $(THEOS)/makefiles/application.mk
