@@ -16,7 +16,7 @@ Cofi_FILES = $(wildcard *.m *.mm *.c) \
 Cofi_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreFoundation Security
 Cofi_PRIVATE_FRAMEWORKS = SpringBoardServices BackBoardServices GraphicsServices IOKit
 
-Cofi_CFLAGS = -fobjc-arc -fobjc-weak -Wno-nullability-completeness \
+Cofi_CFLAGS = -fobjc-arc -fobjc-weak -Wno-nullability-completeness -Wno-deprecated-declarations \
 	-I. -I./Core -I./ESP -I./TaskRop -I./drawing_view \
 	-I./kexploit -I./kpf -I./utils \
 	-I./XPF/src -I./XPF/external/ChOma/include

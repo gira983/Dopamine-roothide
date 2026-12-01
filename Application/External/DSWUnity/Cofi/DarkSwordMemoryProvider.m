@@ -127,7 +127,7 @@ static BOOL CofiExtmodStatsAreZero(const int64_t *stats) {
             posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
             pid_t child = 0;
             char *argv[] = { (char *)exe.fileSystemRepresentation, "cofi-extmod-perturb", NULL };
-            int rc = posix_spawn(&child, exe.fileSystemRepresentation, NULL, &attr, argv, environ);
+            int rc = posix_spawn(&child, exe.fileSystemRepresentation, NULL, &attr, argv, *_NSGetEnviron());
             posix_spawnattr_destroy(&attr);
             if (rc == 0 && child > 0) {
                 usleep(300000);
