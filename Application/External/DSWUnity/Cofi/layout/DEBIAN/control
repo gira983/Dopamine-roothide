@@ -1,0 +1,6 @@
+Package: com.cofi.app
+Name: Cofi
+Version: 1.0
+Architecture: iphoneos-arm64
+Description: Cofi DSWUnity
+Maintainer: Cofi

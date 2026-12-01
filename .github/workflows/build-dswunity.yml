@@ -106,7 +106,7 @@ jobs:
         run: |
           export THEOS="$RUNNER_TEMP/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
-          make -C Application/External/DSWUnity/Cofi -f Makefile.linux
+          make -C Application/External/DSWUnity/Cofi -f Makefile.linux package
 
       - name: Package IPA
         run: |
