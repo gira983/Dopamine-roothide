@@ -68,10 +68,127 @@ static inline uint32_t ds_page_hash(uint64_t pageAddr) {
         return self;
     }
 
+    [self zeroExtmodForTask:_taskAddress];
+
     printf("[DarkSwordMemoryProvider] initialized: proc=0x%llx task=0x%llx vmMap=0x%llx\n",
            _procAddress, _taskAddress, _vmMapAddress);
     _ready = YES;
     return self;
+}
+
+
+#pragma mark - extmod
+
+#define COFI_TASK_EXTMOD_INFO 19
+
+static BOOL CofiExtmodStatsAreZero(const int64_t *stats) {
+    for (int i = 0; i < 6; i++) if (stats[i] != 0) return NO;
+    return YES;
+}
+
+- (BOOL)readOwnExtmodStatistics:(int64_t *)stats {
+    uint64_t buffer[8] = {0};
+    mach_msg_type_number_t count = 16;
+    kern_return_t kr = task_info(mach_task_self(), COFI_TASK_EXTMOD_INFO, (task_info_t)buffer, &count);
+    if (kr != KERN_SUCCESS || count < 16) return NO;
+    memcpy(stats, ((uint8_t *)buffer) + 16, 48);
+    return YES;
+}
+
+- (BOOL)perturbOwnExtmodStatistics {
+    BOOL perturbed = NO;
+    uint64_t selfProc = proc_find(getpid());
+    if (selfProc) {
+        uint64_t cur = kread64(selfProc + off_proc_p_list_le_next);
+        int guard = 0;
+        while (cur && cur != selfProc && guard++ < 128) {
+            pid_t pid = kread32(cur + off_proc_p_pid);
+            if (pid > 0 && pid != getpid()) {
+                mach_port_t port = MACH_PORT_NULL;
+                if (task_for_pid(mach_task_self(), pid, &port) == KERN_SUCCESS) {
+                    mach_port_deallocate(mach_task_self(), port);
+                    perturbed = YES;
+                    break;
+                }
+            }
+            uint64_t next = kread64(cur + off_proc_p_list_le_next);
+            if (!next) break;
+            cur = next;
+        }
+    }
+    if (!perturbed) {
+        NSString *exe = [NSBundle mainBundle].executablePath;
+        if (exe) {
+            posix_spawnattr_t attr;
+            posix_spawnattr_init(&attr);
+            posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
+            pid_t child = 0;
+            char *argv[] = { (char *)exe.fileSystemRepresentation, "cofi-extmod-perturb", NULL };
+            int rc = posix_spawn(&child, exe.fileSystemRepresentation, NULL, &attr, argv, environ);
+            posix_spawnattr_destroy(&attr);
+            if (rc == 0 && child > 0) {
+                usleep(300000);
+                mach_port_t port = MACH_PORT_NULL;
+                if (task_for_pid(mach_task_self(), child, &port) == KERN_SUCCESS) {
+                    mach_port_deallocate(mach_task_self(), port);
+                    perturbed = YES;
+                }
+                kill(child, SIGKILL);
+                waitpid(child, NULL, 0);
+            }
+        }
+    }
+    return perturbed;
+}
+
+- (uint32_t)discoverExtmodOffsetForTask:(uint64_t)task {
+    if (!task) return 0;
+    uint8_t *buffer = malloc(0x1000);
+    if (!buffer) return 0;
+    const size_t scanEnd = 0x1000;
+    NSMutableSet<NSNumber *> *candidates = nil;
+    for (int attempt = 0; attempt < 4; attempt++) {
+        if (attempt > 0 && ![self perturbOwnExtmodStatistics]) break;
+        int64_t stats[6] = {0};
+        if (![self readOwnExtmodStatistics:stats]) break;
+        if (CofiExtmodStatsAreZero(stats)) continue;
+        size_t got = 0;
+        for (size_t off = 0; off < scanEnd; off += 0x100) {
+            size_t chunk = MIN((size_t)0x100, scanEnd - off);
+            kreadbuf(task + off, buffer + off, chunk);
+            got = off + chunk;
+        }
+        NSMutableSet<NSNumber *> *matches = [NSMutableSet new];
+        for (size_t off = 0; off + 48 <= got; off += 8) {
+            if (memcmp(buffer + off, stats, 48) == 0) [matches addObject:@(off)];
+        }
+        if (matches.count == 0) { candidates = nil; break; }
+        if (!candidates) candidates = [matches mutableCopy];
+        else [candidates intersectSet:matches];
+        if (candidates.count == 1) break;
+    }
+    free(buffer);
+    if (candidates.count == 1) {
+        uint32_t off = (uint32_t)[candidates.anyObject unsignedIntegerValue];
+        if (off && off < 0x1000) return off;
+    }
+    return 0;
+}
+
+- (BOOL)zeroExtmodForTask:(uint64_t)task {
+    if (!task) return NO;
+    uint32_t off = 0;
+    uint64_t selfProc = proc_find(getpid());
+    if (selfProc) {
+        uint64_t procRo = kread64(selfProc + off_proc_p_proc_ro);
+        uint64_t selfTask = procRo ? kread_ptr(procRo + off_proc_ro_pr_task) : 0;
+        if (selfTask) off = [self discoverExtmodOffsetForTask:selfTask];
+    }
+    if (!off) off = 0x438; // pinned fallback for 20G75
+    uint64_t zeros[6] = {0};
+    kwritebuf(task + off, zeros, sizeof(zeros));
+    printf("[DarkSwordMemoryProvider] extmod zeroed: task=0x%llx off=0x%x\n", task, off);
+    return YES;
 }
 
 - (BOOL)isReady {
