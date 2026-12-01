@@ -14,7 +14,7 @@
 #import <objc/runtime.h>
 extern void UIApplicationInstantiateSingleton(Class cls);
 
-int DOHUDMain(int argc, char *argv[])
+extern "C" int DOHUDMain(int argc, char *argv[])
 {
     @autoreleasepool {
         NSString *pidPath = [NSTemporaryDirectory() stringByAppendingString:@"ffkrw-hud.pid"];
