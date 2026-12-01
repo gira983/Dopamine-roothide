@@ -16,10 +16,10 @@ Cofi_FILES = $(wildcard *.m *.mm *.c) \
 Cofi_FRAMEWORKS = UIKit Foundation CoreGraphics QuartzCore CoreFoundation Security
 Cofi_PRIVATE_FRAMEWORKS = SpringBoardServices BackBoardServices GraphicsServices IOKit
 
-Cofi_CFLAGS = -fobjc-arc -fobjc-weak -Wno-nullability-completeness -Wno-deprecated-declarations -Wno-literal-conversion -Wno-objc-designated-initializers -Wno-incomplete-implementation -Wno-implicit-const-int-float-conversion -Wno-unused-function -Wno-unused-variable -Wno-unused-but-set-variable -Wno-nontrivial-memaccess \
+Cofi_CFLAGS = -fobjc-arc -fobjc-weak -Wno-nullability-completeness -Wno-deprecated-declarations -Wno-literal-conversion -Wno-objc-designated-initializers -Wno-incomplete-implementation -Wno-implicit-const-int-float-conversion -Wno-unused-function -Wno-unused-variable -Wno-unused-but-set-variable -Wno-nontrivial-memaccess -Wno-incompatible-pointer-types-discards-qualifiers \
 	-I. -I./Core -I./ESP -I./TaskRop -I./drawing_view \
 	-I./kexploit -I./kpf -I./utils \
-	-I./XPF/src -I./XPF/external/ChOma/include
+	-I./XPF/src -I./XPF/external/ChOma/include -I$(THEOS_PROJECT_DIR)/../../../../BaseBin/.include/libjailbreak
 
 Cofi_LDFLAGS = -Wl,-undefined,dynamic_lookup -Wl,-rpath,@executable_path \
 	-L$(THEOS_PROJECT_DIR)/XPF/output/ios -lxpf
