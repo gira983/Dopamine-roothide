@@ -75,6 +75,17 @@ static inline UIColor *ffMateColor(void) { return [UIColor colorWithRed:0.35 gre
     return inst;
 }
 
++ (instancetype)overlayView
+{
+    static DOESPOverlayView *view = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        view = [[self alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
+        view.backgroundColor = [UIColor clearColor];
+    });
+    return view;
+}
+
 - (void)show
 {
     self.hidden = NO;

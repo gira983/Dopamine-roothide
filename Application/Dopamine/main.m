@@ -17,6 +17,8 @@
 #include <unistd.h>
 #include <string.h>
 
+extern int DOHUDMain(int argc, char *argv[]);
+
 extern kern_return_t task_for_pid(mach_port_t target_tport, int pid, mach_port_t *t);
 
 int main(int argc, char * argv[]) {
@@ -24,6 +26,10 @@ int main(int argc, char * argv[]) {
 
     if (argc >= 3 && (!strcmp(argv[1], "krw-helper") || !strcmp(argv[1], "DOKRWHelper"))) {
         return DOKRWHelperMain(argv[2]);
+    }
+
+    if (argc >= 2 && (!strcmp(argv[1], "-hud") || !strcmp(argv[1], "-check") || !strcmp(argv[1], "-exit"))) {
+        return DOHUDMain(argc, argv);
     }
 
     if (argc >= 2 && !strcmp(argv[1], "krw-perturb-helper")) {

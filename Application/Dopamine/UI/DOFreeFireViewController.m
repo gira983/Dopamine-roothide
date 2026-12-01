@@ -10,6 +10,7 @@
 
 #import "DOFreeFireViewController.h"
 #import "DOESPOverlayView.h"
+#import "../HUD/HUDHelper.h"
 #import "../Jailbreak/DOFreeFireBridge.h"
 #import "../Jailbreak/DOJailbreaker.h"
 #import "../Jailbreak/DOFFGameEngine.h"
@@ -158,6 +159,7 @@ static NSString * const kHeaderID = @"DOFreeFireHeader";
     BOOL on = sw.isOn;
     if ([key isEqualToString:@"espEnabled"]) {
         bridge.espEnabled = on;
+        SetHUDEnabled(on);
         if (on) [[DOESPOverlayView sharedOverlay] show];
         else [[DOESPOverlayView sharedOverlay] hide];
     }
