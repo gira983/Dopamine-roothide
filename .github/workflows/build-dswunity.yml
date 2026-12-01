@@ -106,12 +106,12 @@ jobs:
         run: |
           export THEOS="$RUNNER_TEMP/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
-          make -C Application/External/DSWUnity/Cofi -f Makefile.linux -pn 2>/dev/null | grep -E '^Cofi_FILES' | head -2
-          make -C Application/External/DSWUnity/Cofi -f Makefile.linux package
+          make -C Application/External/DSWUnity/Cofi -f Makefile.linux --eval 'print: ; @echo $(Cofi_FILES)' print
+          make -C Application/External/DSWUnity/Cofi -f Makefile.linux
+          find Application/External/DSWUnity/Cofi/.theos -type d -name '*.app' -print
 
       - name: Package IPA
         run: |
-          find Application/External/DSWUnity/Cofi/.theos -maxdepth 8 -print | head -100
           APP="$(find Application/External/DSWUnity/Cofi/.theos -type d -name 'Cofi.app' -print -quit)"
           test -n "$APP"
           echo "APP=$APP"
