@@ -121,7 +121,7 @@ jobs:
           clang $CFLAGS -dynamiclib -o out/Frameworks/Titan.framework/Titan             Application/Dopamine/Exploits/Titan/Titan.m Application/Dopamine/Exploits/Titan/exploit/*.c Application/Dopamine/Exploits/Titan/exploit/*.m $LDFLAGS             -Wl,-install_name,@rpath/Titan.framework/Titan
           cp Application/Dopamine/Exploits/Titan/Info.plist out/Frameworks/Titan.framework/
           clang $CFLAGS -IApplication/Dopamine/Exploits/ClearSword -IApplication/Dopamine/Exploits/ClearSword/exploit -dynamiclib -o out/Frameworks/ClearSword.framework/ClearSword \
-            Application/Dopamine/Exploits/ClearSword/ClearSword.m Application/Dopamine/Exploits/ClearSword/exploit/*.c Application/Dopamine/Exploits/ClearSword/exploit/*.m $LDFLAGS \
+            Application/Dopamine/Exploits/ClearSword/ClearSword.m Application/Dopamine/Exploits/ClearSword/exploit/*.c $LDFLAGS \
             -Wl,-install_name,@rpath/ClearSword.framework/ClearSword
           cp Application/Dopamine/Exploits/ClearSword/Info.plist out/Frameworks/ClearSword.framework/
           ls -lh out/Frameworks/*/*
