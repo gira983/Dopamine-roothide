@@ -134,6 +134,7 @@ static void kdy_cache_kernelcache(NSString *src) {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
     NSString *marker = [docs stringByAppendingString:@".build"];
+    if ([src isEqualToString:docs]) return;
     [fm removeItemAtPath:docs error:nil];
     if ([fm copyItemAtPath:src toPath:docs error:nil]) {
         NSString *build = kdy_sysctl_string("kern.osversion");
