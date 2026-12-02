@@ -20,4 +20,4 @@ Tools/fastPathSign/.build_*
 Exploits/kfd/kfd.framework/kfd
 .sign
 .linux-build/
-Application/.theos/
+Application/.theos/Application/External/DSWUnity/Cofi/.theos/
