@@ -51,23 +51,63 @@ static void *kdy_open_framework(NSString *name) {
     return dlopen(path.fileSystemRepresentation, RTLD_NOW);
 }
 
+
+static NSString *kdy_sysctl_string(const char *name) {
+    char buf[256] = {0};
+    size_t size = sizeof(buf) - 1;
+    if (sysctlbyname(name, buf, &size, NULL, 0) != 0) return nil;
+    return [NSString stringWithUTF8String:buf];
+}
+
+static NSString *kdy_cached_kernelcache(void) {
+    NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
+    NSString *marker = [docs stringByAppendingString:@".build"];
+    NSString *build = kdy_sysctl_string("kern.osversion");
+    NSString *cached = [NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil];
+    if (build && cached && [cached isEqualToString:build] &&
+        [[NSFileManager defaultManager] fileExistsAtPath:docs]) return docs;
+    return nil;
+}
+
+static void kdy_cache_kernelcache(NSString *src) {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
+    NSString *marker = [docs stringByAppendingString:@".build"];
+    [fm removeItemAtPath:docs error:nil];
+    if ([fm copyItemAtPath:src toPath:docs error:nil]) {
+        NSString *build = kdy_sysctl_string("kern.osversion");
+        if (build) [build writeToFile:marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
+}
+
 static NSString *kdy_kernelcache_path(void) {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *inApp = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"kernelcache"];
     if ([fm fileExistsAtPath:inApp]) return inApp;
-    NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
-    if ([fm fileExistsAtPath:docs]) return docs;
+    NSString *cached = kdy_cached_kernelcache();
+    if (cached) return cached;
     const char *hash = get_bootManifestHash();
     if (hash) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
-        if ([fm fileExistsAtPath:preboot]) return preboot;
+        if ([fm fileExistsAtPath:preboot]) { kdy_cache_kernelcache(preboot); return preboot; }
     }
     NSArray *prebootDirs = [fm contentsOfDirectoryAtPath:@"/private/preboot" error:nil];
     for (NSString *d in prebootDirs) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%@/System/Library/Caches/com.apple.kernelcaches/kernelcache", d];
-        if ([fm fileExistsAtPath:preboot]) return preboot;
+        if ([fm fileExistsAtPath:preboot]) { kdy_cache_kernelcache(preboot); return preboot; }
     }
-    kdy_log("[DopamineKRW] kernelcache not found in preboot\n");
+    kdy_log("[DopamineKRW] preboot kernelcache unavailable, fetching exact build\n");
+    NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    NSString *build = kdy_sysctl_string("kern.osversion");
+    NSString *model = kdy_sysctl_string("hw.machine");
+    NSString *board = kdy_sysctl_string("hw.target");
+    NSString *osStr = [[UIDevice currentDevice] systemVersion];
+    if (build && model && board &&
+        grab_images_for(osStr, build, model, board, docsDir)) {
+        NSString *docs = [docsDir stringByAppendingPathComponent:@"kernelcache"];
+        if ([fm fileExistsAtPath:docs]) { kdy_cache_kernelcache(docs); return docs; }
+    }
+    kdy_log("[DopamineKRW] kernelcache not found\n");
     return nil;
 }
 
