@@ -30,6 +30,9 @@ extern uint64_t ModuleBase;
 #import "ESP/ESPMenuOverlay.h"
 #include <errno.h>
 #include <signal.h>
+#include <sys/sysctl.h>
+#include <string.h>
+#include <stdlib.h>
 #import "UITheme.h"
 
 typedef NS_ENUM(NSInteger, ESPSection) {
@@ -723,6 +726,22 @@ static void DSAttachPulse(UIView *view) {
 }
 
 // Pipeline tile state: returns (title, symbol, status, statusColor, tint).
+- (BOOL)isFreeFireRunning {
+    int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0};
+    size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || size == 0) return NO;
+    struct kinfo_proc *procs = malloc(size);
+    if (!procs) return NO;
+    if (sysctl(mib, 4, procs, &size, NULL, 0) != 0) { free(procs); return NO; }
+    size_t count = size / sizeof(struct kinfo_proc);
+    BOOL found = NO;
+    for (size_t i = 0; i < count; i++) {
+        if (strcmp(procs[i].kp_proc.p_comm, "FreeFire") == 0) { found = YES; break; }
+    }
+    free(procs);
+    return found;
+}
+
 - (NSArray *)ds_pipelineItem:(NSInteger)index {
     static NSArray *items;
     static dispatch_once_t once;
@@ -744,6 +763,7 @@ static void DSAttachPulse(UIView *view) {
             break;
         case 1: // Game connection
             if (_providerOwner.isReady) { status = @"Connected"; color = DSLiveColor(); }
+            else if ([self isFreeFireRunning]) { status = @"Running"; color = UIColor.systemOrangeColor; }
             else if ([self ds_isActivating]) { status = @"Scanning"; color = UIAccent(); }
             else { status = @"Offline"; color = UIColor.secondaryLabelColor; }
             break;
