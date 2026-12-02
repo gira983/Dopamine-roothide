@@ -102,6 +102,11 @@ jobs:
             CC=clang SDKROOT="$SDKROOT"
           ls -lh Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib
 
+      - name: Build libjailbreak (15-16)
+        run: |
+          make -C BaseBin/libjailbreak -f Makefile.linux THEOS="$RUNNER_TEMP/theos" CHOMA_PATH="$PWD/Application/External/DSWUnity/Cofi/XPF/external/ChOma"
+          ls -lh BaseBin/libjailbreak/libjailbreak.dylib
+
       - name: Build Cofi
         run: |
           export THEOS="$RUNNER_TEMP/theos"
