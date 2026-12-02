@@ -11,6 +11,7 @@
 #import <libjailbreak/physrw.h>
 #import "XPF/src/xpf.h"
 #import "kexploit/kutils.h"
+#import "kexploit/offsets.h"
 #import <libgrabkernel2/libgrabkernel2.h>
 #import "LogTextView.h"
 #import <stdarg.h>
@@ -217,6 +218,7 @@ static NSString *kdy_kernelcache_path(void) {
 // the kernel panics in mbuf_watchdog.
 static BOOL kdy_prepare_offsets(void) {
     if (gOffsetsReady) return YES;
+    offsets_init();
     NSString *path = kdy_kernelcache_path();
     if (!path) {
         kdy_log("[DopamineKRW] kernelcache not found\n");
