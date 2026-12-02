@@ -57,22 +57,24 @@ static BOOL kdy_prepare_offsets(void) {
         return NO;
     }
     const char *all[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface"};
-    char *sets[8];
+    xpc_object_t dict = xpc_dictionary_create_empty();
     int n = 0;
     for (int i = 0; i < 7; i++) {
-        if (xpf_set_is_supported(all[i])) {
-            sets[n++] = (char *)all[i];
-            if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
+        const char *one[] = { all[i], NULL };
+        xpc_object_t d = xpf_construct_offset_dictionary(one);
+        if (!d) {
+            log_user("[DopamineKRW] xpf skip %s: %s\n", all[i], xpf_get_error() ?: "?");
+            continue;
         }
+        xpc_dictionary_apply(d, ^bool(const char *k, xpc_object_t v) {
+            xpc_dictionary_set_value(dict, k, v);
+            return true;
+        });
+        xpc_release(d);
+        n++;
+        if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
     }
-    sets[n] = NULL;
     log_user("[DopamineKRW] xpf sets=%d iosurface=%d\n", n, gHasIOSurfaceOffsets);
-    xpc_object_t dict = xpf_construct_offset_dictionary((const char **)sets);
-    if (!dict) {
-        log_user("[DopamineKRW] xpf offsets failed: %s\n", xpf_get_error() ?: "?");
-        xpf_stop();
-        return NO;
-    }
     xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", gXPF.kernelBase);
     jbinfo_initialize_dynamic_offsets(dict);
     jbinfo_initialize_hardcoded_offsets();
