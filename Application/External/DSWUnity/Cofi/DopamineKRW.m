@@ -117,6 +117,16 @@ static NSString *kdy_kernelcache_path(void) {
             kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
         }
     }
+    static const char *knownHashes[] = {
+        "E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2",
+        NULL
+    };
+    for (int i = 0; knownHashes[i]; i++) {
+        NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", knownHashes[i]];
+        if ([fm fileExistsAtPath:preboot]) {
+            kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
+        }
+    }
     DIR *dir = opendir("/private/preboot");
     if (dir) {
         struct dirent *ent;
