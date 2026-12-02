@@ -9,6 +9,8 @@
 #import <libjailbreak/physrw.h>
 #import "XPF/src/xpf.h"
 #import "kexploit/kutils.h"
+#import "LogTextView.h"
+#import <libgrabkernel2/libgrabkernel2.h>
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
@@ -32,6 +34,11 @@ static NSString *kdy_kernelcache_path(void) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
         if ([fm fileExistsAtPath:preboot]) return preboot;
     }
+    NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    log_user("[DopamineKRW] downloading kernelcache\n");
+    if (grab_images(docsDir)) {
+        if ([fm fileExistsAtPath:docs]) return docs;
+    }
     return nil;
 }
 
@@ -42,18 +49,18 @@ static BOOL kdy_prepare_offsets(void) {
     if (gOffsetsReady) return YES;
     NSString *path = kdy_kernelcache_path();
     if (!path) {
-        printf("[DopamineKRW] kernelcache not found\n");
+        log_user("[DopamineKRW] kernelcache not found\n");
         return NO;
     }
-    printf("[DopamineKRW] xpf start %s\n", path.fileSystemRepresentation);
+    log_user("[DopamineKRW] xpf start %s\n", path.fileSystemRepresentation);
     if (xpf_start_with_kernel_path(path.fileSystemRepresentation) != 0) {
-        printf("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
+        log_user("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
         return NO;
     }
     char *sets[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface",NULL};
     xpc_object_t dict = xpf_construct_offset_dictionary((const char **)sets);
     if (!dict) {
-        printf("[DopamineKRW] xpf offsets failed: %s\n", xpf_get_error() ?: "?");
+        log_user("[DopamineKRW] xpf offsets failed: %s\n", xpf_get_error() ?: "?");
         xpf_stop();
         return NO;
     }
@@ -62,7 +69,7 @@ static BOOL kdy_prepare_offsets(void) {
     jbinfo_initialize_hardcoded_offsets();
     xpf_stop();
     gOffsetsReady = YES;
-    printf("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
+    log_user("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
     return YES;
 }
 
@@ -75,21 +82,21 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     NSString *jbPath = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Frameworks/libjailbreak.dylib"];
     void *jb = dlopen(jbPath.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
     if (!jb) {
-        printf("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
+        log_user("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
         return NO;
     }
     gDarkSword = kdy_open_framework(@"DarkSword");
     if (!gDarkSword) {
-        printf("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
+        log_user("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
         return NO;
     }
     int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
     if (!darkInit) {
-        printf("[DopamineKRW] DarkSword exploit_init missing\n");
+        log_user("[DopamineKRW] DarkSword exploit_init missing\n");
         return NO;
     }
     int r = darkInit("default");
-    printf("[DopamineKRW] DarkSword init=%d\n", r);
+    log_user("[DopamineKRW] DarkSword init=%d\n", r);
     if (r != 0) return NO;
 
     jbinfo_initialize_boot_constants();
@@ -100,7 +107,7 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     if (gTitan) {
         int (*titanInit)(const char *) = (int (*)(const char *))dlsym(gTitan, "exploit_init");
         if (titanInit) {
-            printf("[DopamineKRW] Titan init=%d\n", titanInit("default"));
+            log_user("[DopamineKRW] Titan init=%d\n", titanInit("default"));
         }
     }
 
@@ -108,12 +115,12 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     size_t sz = sizeof(subtype);
     sysctlbyname("hw.cpusubtype", &subtype, &sz, NULL, 0);
     if ((subtype & ~CPU_SUBTYPE_MASK) != CPU_SUBTYPE_ARM64E) {
-        printf("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
+        log_user("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
     }
-    printf("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
+    log_user("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
 
     gReady = YES;
-    printf("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
+    log_user("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
            (unsigned long long)gSystemInfo.kernelConstant.base,
            (unsigned long long)gSystemInfo.kernelConstant.slide);
     return YES;
