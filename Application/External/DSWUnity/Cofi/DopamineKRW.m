@@ -17,6 +17,7 @@
 #import <string.h>
 
 #define KDY_ENABLE_TITAN 0
+#define KDY_DRYRUN 1
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
@@ -116,6 +117,10 @@ BOOL kdy_dopamine_krw_ready(void) { return gReady; }
 BOOL kdy_dopamine_krw_bootstrap(void) {
     if (gReady) return YES;
     if (!kdy_prepare_offsets()) return NO;
+#if KDY_DRYRUN
+    kdy_log("[DopamineKRW] dry run: stopping before exploits\n");
+    return NO;
+#endif
 
     NSString *jbPath = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Frameworks/libjailbreak.dylib"];
     void *jb = dlopen(jbPath.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
