@@ -92,15 +92,14 @@ jobs:
           ln -s ../src "$CHOMA_INCLUDE"
           ls -la "$CHOMA_INCLUDE"
 
-      - name: Build libxpf.dylib (Dopamine 15-16 XPF)
+      - name: Build libxpf.dylib
         run: |
           export THEOS="$RUNNER_TEMP/theos"
           export PATH="$THEOS/toolchain/linux/iphone/bin:$PATH"
           export SDKROOT="$THEOS/sdks/iPhoneOS16.5.sdk"
           export CPATH="$SDKROOT/usr/include"
-          make -C BaseBin/XPF -f "$PWD/.github/xpf/Makefile.linux" CC=clang SDKROOT="$SDKROOT"
-          mkdir -p Application/External/DSWUnity/Cofi/XPF/output/ios
-          cp BaseBin/XPF/output/ios/libxpf.dylib Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib
+          make -C Application/External/DSWUnity/Cofi/XPF output/ios/libxpf.dylib \
+            CC=clang SDKROOT="$SDKROOT"
           ls -lh Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib
 
       - name: Build libjailbreak (15-16)

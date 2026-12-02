@@ -14,6 +14,7 @@
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
+static BOOL gHasIOSurfaceOffsets;
 static void *gDarkSword;
 static void *gTitan;
 
@@ -55,7 +56,17 @@ static BOOL kdy_prepare_offsets(void) {
         log_user("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
         return NO;
     }
-    char *sets[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface",NULL};
+    const char *all[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface"};
+    char *sets[8];
+    int n = 0;
+    for (int i = 0; i < 7; i++) {
+        if (xpf_set_is_supported(all[i])) {
+            sets[n++] = (char *)all[i];
+            if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
+        }
+    }
+    sets[n] = NULL;
+    log_user("[DopamineKRW] xpf sets=%d iosurface=%d\n", n, gHasIOSurfaceOffsets);
     xpc_object_t dict = xpf_construct_offset_dictionary((const char **)sets);
     if (!dict) {
         log_user("[DopamineKRW] xpf offsets failed: %s\n", xpf_get_error() ?: "?");
@@ -116,7 +127,7 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
 
     jbinfo_initialize_boot_constants();
     libjailbreak_translation_init();
-    libjailbreak_IOSurface_primitives_init();
+    if (gHasIOSurfaceOffsets) libjailbreak_IOSurface_primitives_init();
 
     gTitan = kdy_open_framework(@"Titan");
     if (gTitan) {
