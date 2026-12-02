@@ -137,6 +137,11 @@ OffsetSlot kSlots[] = {
 
 std::atomic<bool> g_ready{false};
 
+/* Local build: offsets come from Core/GameOffsets.h, no license server. */
+__attribute__((constructor)) static void kdy_offsets_init_local(void) {
+    g_ready.store(true, std::memory_order_release);
+}
+
 void slotsZero() {
     for (size_t i = 0; i < sizeof(kSlots) / sizeof(kSlots[0]); i++) {
         switch (kSlots[i].kind) {

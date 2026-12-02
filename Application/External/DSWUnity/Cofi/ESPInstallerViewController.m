@@ -8,20 +8,12 @@
 //
 
 #import "ESPInstallerViewController.h"
-#import "DuyServer.h"
 #import "SettingsViewController.h"
 #import "LogTextView.h"
 #import "drawing_view/esp.h"
 #import "Core/PhantomMemory.h"
 #import "Core/OffsetRegistry.h"   /* Task 17 — gate offset server-gated */
 #import "DarkSwordMemoryProvider.h"
-
-/* Task 18 — KEY CHECK KHI BẤM "Activate ESP" (định nghĩa trong
- * api/khanhduy.mm, khai báo extern "C" trong DuyServer.h — ở đây
- * import DuyServer.h nên thấy đủ 3 symbol C). */
-extern void LicenseActivateESPCheck(void);
-extern NSString *kdy_offsets_check_ok;
-extern NSString *kdy_offsets_check_deny;
 
 // Global module base owned by the collector; the installer publishes it after
 // the DarkSword provider locates UnityFramework, and clears it on teardown.
@@ -193,18 +185,6 @@ static void DSAttachPulse(UIView *view) {
                                                  name:@"ESPStopRequested"
                                                object:nil];
 
-    /* Task 18 — nhận kết quả kiểm tra key lúc bấm Activate ESP:
-     * ok   → server xác nhận key đúng + ĐÃ đổ offset → chạy chuỗi kích hoạt
-     * deny → key sai / revoked / expired / maintenance → không có offset,
-     *        ESP không chạy (4 lớp gate Task 17 vẫn chặn runtime). */
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(offsetsCheckSucceeded:)
-                                                 name:kdy_offsets_check_ok
-                                               object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(offsetsCheckDenied:)
-                                                 name:kdy_offsets_check_deny
-                                               object:nil];
 }
 
 - (void)stopRequested:(NSNotification *)note {
@@ -314,77 +294,10 @@ static void DSAttachPulse(UIView *view) {
 
 - (void)runActivationChain {
     if (_espActive) return;
-
-    /* BOUNDARY CHECK: ESP là chức năng được bảo vệ bởi license.
-     * Phải có authorization lease HỢP LỆ (đã verify chữ ký server, còn hạn
-     * trong grace) mới được chạy chuỗi kích hoạt. Không có → hiện lại gate. */
-    if (![[LicenseCore sharedCore] sessionUsable]) {
-        [LicenseCore diag:@"[LICENSE] ESP activation blocked — không có lease hợp lệ"];
-        log_user("[LICENSE] Từ chối kích hoạt: phiên license chưa hợp lệ.\n");
-        LicenseReassertGate();
-        return;
-    }
-
-    /* Task 18 — KEY CHECK NGAY TẠI THỜI ĐIỂM BẤM ACTIVATE ESP: mỗi lần
-     * bấm đều hỏi server lại (PoP pop3 + session + key status trong DB).
-     * Server so sánh với key hiện có — ĐÚNG thì mới kèm offset vào lease
-     * ĐÃ KÝ gửi xuống (cùng chuẩn mã hoá như connect data: HTTPS + ký
-     * ECDSA + device_binding). Kết quả qua notification:
-     *   - ok   → chạy tiếp chuỗi kích hoạt;
-     *   - deny → key sai / revoked / expired / crack → KHÔNG có offset,
-     *            ESP & Aim không chạy gì cả. */
     _cleanupInProgress = NO;
-    _currentStep = ESPStepLicenseCheck;
-    [self reloadState];
-    [self beginLicenseCheckTimeout];
-    log_user("[LICENSE] Đang kiểm tra key với server...\n");
-    LicenseActivateESPCheck();
-}
-
-/* Task 18 — chờ server tối đa 45s (mạng chập chờn / retry 20-30s). Quá
- * hạn thì hủy chờ và báo lỗi — ESP không chạy, user bấm lại khi mạng ổn. */
-- (void)beginLicenseCheckTimeout {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(45.0 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        if (self->_currentStep != ESPStepLicenseCheck) return;
-        self->_currentStep = ESPStepFailed;
-        log_user("[LICENSE] Không kiểm tra được key với server (quá 45 giây). Kiểm tra mạng rồi bấm Activate lại.\n");
-        [self reloadState];
-    });
-}
-
-/* Task 18 — server xác nhận key ĐÚNG + offset đã được cấp (kèm game
- * version). Đây là điều kiện ĐỦ để chuỗi kích hoạt bắt đầu chạy. */
-- (void)offsetsCheckSucceeded:(NSNotification *)note {
-    if (_currentStep != ESPStepLicenseCheck) return;
-
-    /* Fail-closed: phải thật sự có offset trong registry mới chạy. */
-    if (!kdy_offsets_ready()) {
-        _currentStep = ESPStepFailed;
-        log_user("[LICENSE] Check trả OK nhưng offset chưa sẵn sàng — không chạy.\n");
-        [self reloadState];
-        return;
-    }
-
-    NSString *ver = [note.userInfo objectForKey:@"version"];
-    const char *verC = (ver.length > 0) ? [ver UTF8String] : "?";
-    log_user("[LICENSE] Key đúng — server đã cấp offset (game %s).\n", verC);
     [self proceedActivationChain];
 }
 
-/* Task 18 — server TỪ CHỐI cấp offset (key sai / revoked / expired /
- * maintenance…): không có offset → ESP không chạy, hiện lý do. */
-- (void)offsetsCheckDenied:(NSNotification *)note {
-    if (_currentStep != ESPStepLicenseCheck) return;
-    _currentStep = ESPStepFailed;
-    NSString *reason = [note.userInfo objectForKey:@"reason"];
-    const char *reasonC = (reason.length > 0) ? [reason UTF8String] : "key không hợp lệ";
-    log_user("[LICENSE] Kiểm tra key thất bại: %s\n", reasonC);
-    [self reloadState];
-}
-
-/* Task 18 — sau khi key đã được server xác nhận + offset đã đổ: chạy đúng
- * chuỗi activation cũ (kernel → sandbox → channel → memory → ESP). */
 - (void)proceedActivationChain {
     if (_espActive) return;
 
@@ -601,11 +514,10 @@ static void DSAttachPulse(UIView *view) {
      * (hết grace) → xóa overlay + dừng tick. ESP và Aim đều chết ngay.
      * Đây là cửa runtime — kể cả khi UI toggle vẫn đang bật. */
     static BOOL s_logged_gate = NO;
-    if (!kdy_offsets_ready() || ![[LicenseCore sharedCore] sessionUsable]) {
+    if (!kdy_offsets_ready()) {
         if (!s_logged_gate) {
             s_logged_gate = YES;
-            log_user("[ESP] Gate: %s — dừng vẽ/aim.\n",
-                     kdy_offsets_ready() ? "phiên license hết hiệu lực" : "chưa có offset từ server");
+            log_user("[ESP] Gate: offset chưa sẵn sàng — dừng vẽ/aim.\n");
         }
         ESPDrawPacket emptyPacket = {0};
         esp_draw_overlay_update_packet(&emptyPacket);
