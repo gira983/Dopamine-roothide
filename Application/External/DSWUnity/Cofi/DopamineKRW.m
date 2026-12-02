@@ -18,6 +18,8 @@
 
 #define KDY_ENABLE_TITAN 0
 #define KDY_DRYRUN 0
+#define KDY_ENABLE_TRANSLATION 0
+#define KDY_ENABLE_PHYSRW 0
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
@@ -163,8 +165,12 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     if (!kernelOK) return NO;
 
     jbinfo_initialize_boot_constants();
+#if KDY_ENABLE_TRANSLATION
     libjailbreak_translation_init();
     if (gHasIOSurfaceOffsets) libjailbreak_IOSurface_primitives_init();
+#else
+    kdy_log("[DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)\n");
+#endif
 
 #if KDY_ENABLE_TITAN
     kdy_log("[DopamineKRW] Titan run...\n");
@@ -185,7 +191,11 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     if ((subtype & ~CPU_SUBTYPE_MASK) != CPU_SUBTYPE_ARM64E) {
         kdy_log("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
     }
+#if KDY_ENABLE_PHYSRW
     kdy_log("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
+#else
+    kdy_log("[DopamineKRW] physrw skipped\n");
+#endif
 
     gReady = YES;
     kdy_log("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
