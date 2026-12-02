@@ -112,7 +112,7 @@ jobs:
       - name: Build Dopamine exploits (DarkSword, Titan)
         run: |
           SDK="$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk"
-          CFLAGS="-isysroot $SDK -I$SDK/usr/include -target arm64-apple-ios15.0 -fblocks -fobjc-arc -Wno-everything             -IBaseBin/libjailbreak/src -IBaseBin/.include -IBaseBin/libroothider             -IBaseBin/_external/include -IBaseBin/_external/include/libarchive             -IApplication/Dopamine/Exploits/kfd/Exploit/libkfd             -IApplication/Dopamine/Exploits/kfd/Exploit/libkfd/krkw             -IApplication/Dopamine/Exploits/Titan"
+          CFLAGS="-isysroot $SDK -I$SDK/usr/include -target arm64-apple-ios15.0 -fblocks -fobjc-arc -Wno-everything             -IBaseBin/libjailbreak/src -IBaseBin/.include -IBaseBin/libroothider             -IBaseBin/_external/include -IBaseBin/_external/include/libarchive -IApplication/External/DSWUnity/Cofi             -IApplication/Dopamine/Exploits/kfd/Exploit/libkfd             -IApplication/Dopamine/Exploits/kfd/Exploit/libkfd/krkw             -IApplication/Dopamine/Exploits/Titan"
           LDFLAGS="-LBaseBin/libjailbreak -ljailbreak -fuse-ld=lld -Wl,-undefined,dynamic_lookup"
           mkdir -p out/Frameworks/DarkSword.framework out/Frameworks/Titan.framework
           clang $CFLAGS -dynamiclib -o out/Frameworks/DarkSword.framework/DarkSword             Application/Dopamine/Exploits/DarkSword/DarkSword.m $LDFLAGS             -Wl,-install_name,@rpath/DarkSword.framework/DarkSword
