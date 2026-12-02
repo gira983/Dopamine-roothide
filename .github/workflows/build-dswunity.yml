@@ -104,8 +104,9 @@ jobs:
 
       - name: Build libjailbreak (15-16)
         run: |
-          mkdir -p BaseBin/.include/libroothider
+          mkdir -p BaseBin/.include/libroothider BaseBin/.include/libjailbreak
           cp BaseBin/libroothider/src/*.h BaseBin/.include/libroothider/
+          cp BaseBin/libjailbreak/src/*.h BaseBin/.include/libjailbreak/
           make -C BaseBin/libjailbreak -f Makefile.linux THEOS="$RUNNER_TEMP/theos" CHOMA_PATH="$PWD/Application/External/DSWUnity/Cofi/XPF/external/ChOma"
           ls -lh BaseBin/libjailbreak/libjailbreak.dylib
 
