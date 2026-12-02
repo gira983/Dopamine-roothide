@@ -61,6 +61,22 @@ static NSString *kdy_sysctl_string(const char *name) {
     return [NSString stringWithUTF8String:buf];
 }
 
+static BOOL kdy_grab_kernelcache_lara(NSString *outPath) {
+    void *h = dlopen("@rpath/libgrabkernel2.dylib", RTLD_NOW);
+    if (!h) h = dlopen("@executable_path/Frameworks/libgrabkernel2.dylib", RTLD_NOW);
+    if (!h) {
+        kdy_log("[DopamineKRW] donor libgrabkernel2 load failed: %s\n", dlerror());
+        return NO;
+    }
+    BOOL (*fn)(NSString *) = (BOOL (*)(NSString *))dlsym(h, "grab_kernelcache");
+    if (!fn) {
+        kdy_log("[DopamineKRW] donor grab_kernelcache missing\n");
+        return NO;
+    }
+    kdy_log("[DopamineKRW] donor grab_kernelcache -> %s\n", outPath.UTF8String);
+    return fn(outPath);
+}
+
 static BOOL kdy_file_contains_build(NSString *path, NSString *build) {
     if (!path || !build) return NO;
     NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
@@ -149,7 +165,14 @@ static NSString *kdy_kernelcache_path(void) {
     NSString *model = kdy_sysctl_string("hw.machine");
     NSString *board = kdy_sysctl_string("hw.target");
     NSString *osStr = [[UIDevice currentDevice] systemVersion];
-    BOOL fetched = NO;
+    NSString *donorOut = [docsDir stringByAppendingPathComponent:@"kernelcache"];
+    BOOL fetched = kdy_grab_kernelcache_lara(donorOut);
+    if (fetched && kdy_file_contains_build(donorOut, build)) {
+        kdy_remember_path(donorOut);
+        kdy_cache_kernelcache(donorOut);
+        return donorOut;
+    }
+    fetched = NO;
     if (build && model && board) {
         fetched = grab_images_for(osStr, build, model, board, docsDir);
         kdy_log("[DopamineKRW] grab_images_for ret=%d build=%s\n", fetched, build.UTF8String);
