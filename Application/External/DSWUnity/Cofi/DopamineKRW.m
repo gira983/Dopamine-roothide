@@ -83,19 +83,36 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
         log_user("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
         return NO;
     }
-    gDarkSword = kdy_open_framework(@"DarkSword");
-    if (!gDarkSword) {
-        log_user("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
-        return NO;
+    BOOL kernelOK = NO;
+    void *clearSword = kdy_open_framework(@"ClearSword");
+    if (clearSword) {
+        int (*csInit)(const char *) = (int (*)(const char *))dlsym(clearSword, "exploit_init");
+        if (csInit) {
+            int r = csInit("default");
+            log_user("[DopamineKRW] ClearSword init=%d\n", r);
+            kernelOK = (r == 0);
+        } else {
+            log_user("[DopamineKRW] ClearSword exploit_init missing\n");
+        }
+    } else {
+        log_user("[DopamineKRW] ClearSword load failed: %s\n", dlerror());
     }
-    int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
-    if (!darkInit) {
-        log_user("[DopamineKRW] DarkSword exploit_init missing\n");
-        return NO;
+    if (!kernelOK) {
+        gDarkSword = kdy_open_framework(@"DarkSword");
+        if (!gDarkSword) {
+            log_user("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
+            return NO;
+        }
+        int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
+        if (!darkInit) {
+            log_user("[DopamineKRW] DarkSword exploit_init missing\n");
+            return NO;
+        }
+        int r = darkInit("default");
+        log_user("[DopamineKRW] DarkSword init=%d\n", r);
+        kernelOK = (r == 0);
     }
-    int r = darkInit("default");
-    log_user("[DopamineKRW] DarkSword init=%d\n", r);
-    if (r != 0) return NO;
+    if (!kernelOK) return NO;
 
     jbinfo_initialize_boot_constants();
     libjailbreak_translation_init();

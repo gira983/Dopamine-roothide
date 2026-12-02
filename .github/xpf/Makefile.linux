@@ -1,0 +1,15 @@
+CC ?= clang
+CHOMA_PATH ?= external/ChOma
+SDKROOT ?= $(THEOS)/sdks/iPhoneOS16.5.sdk
+CFLAGS = -O2 -I$(CHOMA_PATH)/include -I$(CURDIR)/external/img4lib -DUSE_COMMONCRYPTO -DUSE_LIBCOMPRESSION -DiOS10 -DDER_MULTIBYTE_TAGS=1 -D__unused="__attribute__((unused))" -DDER_TAG_SIZE=8 -Wno-variadic-macros -Wno-multichar -Wno-four-char-constants -Wno-unused-parameter
+CFLAGS_IOS = $(CFLAGS) -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -target arm64-apple-ios15.0 -fblocks -miphoneos-version-min=15.0 -arch arm64
+LDFLAGS = -lcompression -framework Security
+CHOMA_DEP = $(CHOMA_PATH)/src/*.c
+IMG4LIB_DEP = $(filter-out external/img4lib/libvfs/vfs_lzvn.c, $(wildcard external/img4lib/lzss.c external/img4lib/libvfs/*.c external/img4lib/libDER/*.c))
+
+output/ios/libxpf.dylib: $(wildcard src/*.c) $(CHOMA_DEP) $(IMG4LIB_DEP)
+	@mkdir -p $(shell dirname $@)
+	$(CC) $(CFLAGS_IOS) $(LDFLAGS) -dynamiclib -install_name @loader_path/libxpf.dylib -o $@ $^
+
+clean:
+	@rm -rf output
