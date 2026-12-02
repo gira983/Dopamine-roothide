@@ -70,7 +70,6 @@ static BOOL kdy_prepare_offsets(void) {
             xpc_dictionary_set_value(dict, k, v);
             return true;
         });
-        xpc_release(d);
         n++;
         if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
     }
