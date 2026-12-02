@@ -10,7 +10,6 @@
 #import "XPF/src/xpf.h"
 #import "kexploit/kutils.h"
 #import "LogTextView.h"
-#import <libgrabkernel2/libgrabkernel2.h>
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
@@ -33,11 +32,6 @@ static NSString *kdy_kernelcache_path(void) {
     if (hash) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
         if ([fm fileExistsAtPath:preboot]) return preboot;
-    }
-    NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
-    log_user("[DopamineKRW] downloading kernelcache\n");
-    if (grab_images(docsDir)) {
-        if ([fm fileExistsAtPath:docs]) return docs;
     }
     return nil;
 }
