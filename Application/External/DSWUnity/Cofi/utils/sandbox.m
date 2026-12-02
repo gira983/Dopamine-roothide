@@ -8,6 +8,8 @@
 #import <Foundation/Foundation.h>
 #import <sys/mount.h>
 #import <sys/stat.h>
+#import <fcntl.h>
+#import <unistd.h>
 
 #import "sandbox.h"
 #import "../kexploit/kexploit_opa334.h"
@@ -141,6 +143,13 @@ int patch_sandbox_ext(void) {
 }
 
 int check_sandbox_var_rw(void) {
+    const char *probe = "/private/var/mobile/.cofi_sbx_probe";
+    int fd = open(probe, O_CREAT | O_RDWR, 0600);
+    if (fd >= 0) {
+        close(fd);
+        unlink(probe);
+        return 0;
+    }
     pid_t pid = getpid();
     int r = sandbox_check(pid, "file-read-data",  SANDBOX_FILTER_PATH | SANDBOX_CHECK_NO_REPORT, "/private/var");
     int w = sandbox_check(pid, "file-write-data", SANDBOX_FILTER_PATH | SANDBOX_CHECK_NO_REPORT, "/private/var");
