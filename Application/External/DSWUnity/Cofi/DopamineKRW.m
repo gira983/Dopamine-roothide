@@ -86,8 +86,12 @@ static NSString *kdy_cached_kernelcache(void) {
     NSString *marker = [docs stringByAppendingString:@".build"];
     NSString *build = kdy_sysctl_string("kern.osversion");
     NSString *cached = [NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil];
-    if (build && cached && [cached isEqualToString:build] &&
-        [[NSFileManager defaultManager] fileExistsAtPath:docs]) return docs;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:docs]) return nil;
+    if (build && cached && [cached isEqualToString:build]) return docs;
+    if (build && kdy_file_contains_build(docs, build)) {
+        [build writeToFile:marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        return docs;
+    }
     return nil;
 }
 
