@@ -144,6 +144,9 @@ jobs:
           done
           cp "$ICONS/icon-ios-1024x1024.png" out/Payload/Cofi.app/AppIcon1024x1024.png
           cp Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib out/Payload/Cofi.app/libxpf.dylib
+          mkdir -p out/Payload/Cofi.app/Frameworks
+          cp -a out/Frameworks/* out/Payload/Cofi.app/Frameworks/
+          cp BaseBin/libjailbreak/libjailbreak.dylib out/Payload/Cofi.app/Frameworks/
           cd out && zip -qry ../Cofi-linux.ipa Payload
           ls -lh ../Cofi-linux.ipa
           python3 - <<'PYCHECK'
