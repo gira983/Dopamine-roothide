@@ -8,6 +8,7 @@
 //
 
 #import "ESPInstallerViewController.h"
+#import "DopamineKRW.h"
 #import "SettingsViewController.h"
 #import "LogTextView.h"
 #import "drawing_view/esp.h"
@@ -369,22 +370,31 @@ static void DSAttachPulse(UIView *view) {
 
     log_user("[ESP] Step 1: Running kernel exploit...\n");
 
-    int ret = kexploit_opa334();
-    if (ret != 0) {
-        log_user("[ESP] Kernel exploit failed: %d\n", ret);
-        return NO;
-    }
+    if (@available(iOS 17.0, *)) {
+        int ret = kexploit_opa334();
+        if (ret != 0) {
+            log_user("[ESP] Kernel exploit failed: %d\n", ret);
+            return NO;
+        }
 
-    if (!kexploit_krw_ready()) {
-        log_user("[ESP] Kernel r/w not ready after exploit\n");
-        return NO;
-    }
+        if (!kexploit_krw_ready()) {
+            log_user("[ESP] Kernel r/w not ready after exploit\n");
+            return NO;
+        }
 
-    log_user("[ESP] Kernel r/w established, slide=0x%llx\n", g_kernel_slide);
+        log_user("[ESP] Kernel r/w established, slide=0x%llx\n", g_kernel_slide);
 
-    ret = init_xpf();
-    if (ret != 0) {
-        log_user("[ESP] XPF patchfinder failed: %d (non-fatal)\n", ret);
+        ret = init_xpf();
+        if (ret != 0) {
+            log_user("[ESP] XPF patchfinder failed: %d (non-fatal)\n", ret);
+        }
+    } else {
+        log_user("[ESP] Step 1: Dopamine 15-16 bootstrap (DarkSword + Titan)...\n");
+        if (!kdy_dopamine_krw_bootstrap()) {
+            log_user("[ESP] Dopamine kernel exploit failed\n");
+            return NO;
+        }
+        log_user("[ESP] Dopamine kernel r/w ready\n");
     }
 
     return YES;
