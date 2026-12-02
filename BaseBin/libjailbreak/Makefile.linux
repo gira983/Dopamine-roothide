@@ -13,7 +13,7 @@ LDFLAGS = -L$(CHOMA_PATH)/output/ios/lib -lchoma -larchive -lbsm \
 SRC = $(wildcard src/*.c src/*.m src/*.S)
 
 $(TARGET): $(SRC)
-$(CC) $(CFLAGS) -dynamiclib -o $@ $^ $(LDFLAGS)
+	$(CC) $(CFLAGS) -dynamiclib -o $@ $^ $(LDFLAGS)
 
 clean:
-rm -f $(TARGET)
+	rm -f $(TARGET)
