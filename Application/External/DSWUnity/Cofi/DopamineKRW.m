@@ -1,9 +1,17 @@
 #import "DopamineKRW.h"
 #import <dlfcn.h>
+#import <sys/sysctl.h>
 #import <libjailbreak/libjailbreak.h>
 #import <libjailbreak/primitives.h>
+#import <libjailbreak/primitives_IOSurface.h>
+#import <libjailbreak/translation.h>
+#import <libjailbreak/kcall_arm64.h>
+#import <libjailbreak/physrw.h>
+#import "XPF/src/xpf.h"
+#import "kexploit/kutils.h"
 
 static BOOL gReady;
+static BOOL gOffsetsReady;
 static void *gDarkSword;
 static void *gTitan;
 
@@ -13,10 +21,57 @@ static void *kdy_open_framework(NSString *name) {
     return dlopen(path.fileSystemRepresentation, RTLD_NOW);
 }
 
+static NSString *kdy_kernelcache_path(void) {
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *inApp = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"kernelcache"];
+    if ([fm fileExistsAtPath:inApp]) return inApp;
+    NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
+    if ([fm fileExistsAtPath:docs]) return docs;
+    const char *hash = get_bootManifestHash();
+    if (hash) {
+        NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
+        if ([fm fileExistsAtPath:preboot]) return preboot;
+    }
+    return nil;
+}
+
+// DarkSword reads kernel fields through koffsetof()/ksymbol(), which come from
+// XPF patchfinding. Without this the exploit writes through zeroed offsets and
+// the kernel panics in mbuf_watchdog.
+static BOOL kdy_prepare_offsets(void) {
+    if (gOffsetsReady) return YES;
+    NSString *path = kdy_kernelcache_path();
+    if (!path) {
+        printf("[DopamineKRW] kernelcache not found\n");
+        return NO;
+    }
+    printf("[DopamineKRW] xpf start %s\n", path.fileSystemRepresentation);
+    if (xpf_start_with_kernel_path(path.fileSystemRepresentation) != 0) {
+        printf("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
+        return NO;
+    }
+    char *sets[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface",NULL};
+    xpc_object_t dict = xpf_construct_offset_dictionary((const char **)sets);
+    if (!dict) {
+        printf("[DopamineKRW] xpf offsets failed: %s\n", xpf_get_error() ?: "?");
+        xpf_stop();
+        return NO;
+    }
+    xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", gXPF.kernelBase);
+    jbinfo_initialize_dynamic_offsets(dict);
+    jbinfo_initialize_hardcoded_offsets();
+    xpf_stop();
+    gOffsetsReady = YES;
+    printf("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
+    return YES;
+}
+
 BOOL kdy_dopamine_krw_ready(void) { return gReady; }
 
 BOOL kdy_dopamine_krw_bootstrap(void) {
     if (gReady) return YES;
+    if (!kdy_prepare_offsets()) return NO;
+
     NSString *jbPath = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Frameworks/libjailbreak.dylib"];
     void *jb = dlopen(jbPath.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
     if (!jb) {
@@ -37,6 +92,10 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     printf("[DopamineKRW] DarkSword init=%d\n", r);
     if (r != 0) return NO;
 
+    jbinfo_initialize_boot_constants();
+    libjailbreak_translation_init();
+    libjailbreak_IOSurface_primitives_init();
+
     gTitan = kdy_open_framework(@"Titan");
     if (gTitan) {
         int (*titanInit)(const char *) = (int (*)(const char *))dlsym(gTitan, "exploit_init");
@@ -45,8 +104,18 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
         }
     }
 
+    cpu_subtype_t subtype = 0;
+    size_t sz = sizeof(subtype);
+    sysctlbyname("hw.cpusubtype", &subtype, &sz, NULL, 0);
+    if ((subtype & ~CPU_SUBTYPE_MASK) != CPU_SUBTYPE_ARM64E) {
+        printf("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
+    }
+    printf("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
+
     gReady = YES;
-    printf("[DopamineKRW] kernel r/w ready\n");
+    printf("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
+           (unsigned long long)gSystemInfo.kernelConstant.base,
+           (unsigned long long)gSystemInfo.kernelConstant.slide);
     return YES;
 }
 
