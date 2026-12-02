@@ -11,6 +11,13 @@
 
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session options:(UISceneConnectionOptions *)connectionOptions {
     UIApplyTheme();
+    if (![scene isKindOfClass:[UIWindowScene class]]) return;
+    UIWindow *window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+    SettingsViewController *settings = [[SettingsViewController alloc]
+        initWithUnderlyingSection:NSIntegerMax bundleTitle:@"DSWUnity"];
+    window.rootViewController = [[UINavigationController alloc] initWithRootViewController:settings];
+    [window makeKeyAndVisible];
+    self.window = window;
 }
 
 - (void)sceneDidDisconnect:(UIScene *)scene {

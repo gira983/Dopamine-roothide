@@ -118,6 +118,11 @@ jobs:
           mkdir -p out/Payload
           cp -a "$APP" out/Payload/Cofi.app
           cp Application/External/DSWUnity/Cofi/Info.plist out/Payload/Cofi.app/Info.plist
+          ICONS=Application/External/DSWUnity/Cofi/Assets.xcassets/AppIcon.appiconset
+          for n in 20x20@2x 20x20@3x 29x29@2x 29x29@3x 40x40@2x 40x40@3x 60x60@2x 60x60@3x 76x76@2x 83.5x83.5@2x; do
+            cp "$ICONS/icon-ios-$n.png" "out/Payload/Cofi.app/AppIcon$n.png"
+          done
+          cp "$ICONS/icon-ios-1024x1024.png" out/Payload/Cofi.app/AppIcon1024x1024.png
           cp Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib out/Payload/Cofi.app/libxpf.dylib
           cd out && zip -qry ../Cofi-linux.ipa Payload
           ls -lh ../Cofi-linux.ipa
