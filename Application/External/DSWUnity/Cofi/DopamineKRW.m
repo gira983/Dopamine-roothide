@@ -214,6 +214,28 @@ uint64_t kdy_jb_proc_find(pid_t pid) {
     return fn ? fn(pid) : 0;
 }
 
+uint64_t kdy_jb_proc_task(uint64_t proc) {
+    static uint64_t (*fn)(uint64_t);
+    if (!fn && gJB) fn = (uint64_t (*)(uint64_t))dlsym(gJB, "proc_task");
+    return fn ? fn(proc) : 0;
+}
+
+pid_t kdy_find_pid_by_name(const char *name) {
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0 };
+    size_t size = 0;
+    if (sysctl(mib, 4, NULL, &size, NULL, 0) != 0 || size == 0) return -1;
+    struct kinfo_proc *procs = malloc(size);
+    if (!procs) return -1;
+    if (sysctl(mib, 4, procs, &size, NULL, 0) != 0) { free(procs); return -1; }
+    int count = (int)(size / sizeof(struct kinfo_proc));
+    pid_t found = -1;
+    for (int i = 0; i < count; i++) {
+        if (strcmp(procs[i].kp_proc.p_comm, name) == 0) { found = procs[i].kp_proc.p_pid; break; }
+    }
+    free(procs);
+    return found;
+}
+
 static BOOL kdy_valid_kaddr(uint64_t addr) {
     return addr >= 0xffff000000000000ULL;
 }

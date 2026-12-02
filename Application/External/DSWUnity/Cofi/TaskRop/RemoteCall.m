@@ -27,6 +27,7 @@
 #import "Thread.h"
 #import "MigFilterBypassThread.h"
 #import "../kexploit/kexploit_opa334.h"
+#import "../DopamineKRW.h"
 #import "../kexploit/krw.h"
 #import "../kexploit/offsets.h"
 #import "../kexploit/kutils.h"
@@ -1347,7 +1348,7 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
         printf("[VPHONE-BRIDGE] SpringBoard bridge unavailable; falling back to KRW RemoteCall\n");
     }
 
-    if (!kexploit_krw_ready()) {
+    if (!kexploit_krw_ready() && !kdy_dopamine_krw_ready()) {
         printf("[%s:%d] KRW unavailable; refusing RemoteCall init for %s\n",
                __FUNCTION__, __LINE__, process);
         remote_call_note_init_failure(RemoteCallInitFailureKRWUnavailable, 0);
