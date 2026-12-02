@@ -62,9 +62,12 @@ static NSString *kdy_kernelcache_path(void) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
         if ([fm fileExistsAtPath:preboot]) return preboot;
     }
-    NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
-    kdy_log("[DopamineKRW] downloading kernelcache\n");
-    if (grab_images(docsDir) && [fm fileExistsAtPath:docs]) return docs;
+    NSArray *prebootDirs = [fm contentsOfDirectoryAtPath:@"/private/preboot" error:nil];
+    for (NSString *d in prebootDirs) {
+        NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%@/System/Library/Caches/com.apple.kernelcaches/kernelcache", d];
+        if ([fm fileExistsAtPath:preboot]) return preboot;
+    }
+    kdy_log("[DopamineKRW] kernelcache not found in preboot\n");
     return nil;
 }
 
