@@ -9,6 +9,7 @@
 #import <libjailbreak/physrw.h>
 #import "XPF/src/xpf.h"
 #import "kexploit/kutils.h"
+#import <libgrabkernel2/libgrabkernel2.h>
 #import "LogTextView.h"
 
 static BOOL gReady;
@@ -33,6 +34,9 @@ static NSString *kdy_kernelcache_path(void) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
         if ([fm fileExistsAtPath:preboot]) return preboot;
     }
+    NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
+    log_user("[DopamineKRW] downloading kernelcache\n");
+    if (grab_images(docsDir) && [fm fileExistsAtPath:docs]) return docs;
     return nil;
 }
 
