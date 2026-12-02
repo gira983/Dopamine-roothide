@@ -72,7 +72,7 @@ static BOOL kdy_file_contains_build(NSString *path, NSString *build) {
 static NSString *kdy_remembered_path(void) {
     NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache.path"];
     NSString *s = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
-    if (s.length && access(s.fileSystemRepresentation, R_OK) == 0) return s;
+    if (s.length && [[NSFileManager defaultManager] fileExistsAtPath:s]) return s;
     return nil;
 }
 
@@ -113,7 +113,7 @@ static NSString *kdy_kernelcache_path(void) {
     const char *hash = get_bootManifestHash();
     if (hash) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
-        if (access(preboot.fileSystemRepresentation, R_OK) == 0) {
+        if ([fm fileExistsAtPath:preboot]) {
             kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
         }
     }
@@ -123,7 +123,7 @@ static NSString *kdy_kernelcache_path(void) {
         while ((ent = readdir(dir))) {
             if (ent->d_name[0] == '.') continue;
             NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", ent->d_name];
-            if (access(preboot.fileSystemRepresentation, R_OK) == 0) {
+            if ([fm fileExistsAtPath:preboot]) {
                 closedir(dir); kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
             }
         }
