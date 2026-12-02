@@ -1414,13 +1414,10 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
     }
 
     // Make sure the task won't crash after we handle an exception.
-    if (disable_excguard_kill(g_RC_taskAddr) != 0) {
-        printf("[%s:%d] failed to prepare task_exc_guard for %s task=%#llx\n",
-               __FUNCTION__, __LINE__, process, g_RC_taskAddr);
-        destroy_exception_port(firstExceptionPort);
-        destroy_exception_port(secondExceptionPort);
-        remote_call_note_init_failure(RemoteCallInitFailureTaskGuard, targetPid);
-        return -1;
+    int egRet = disable_excguard_kill(g_RC_taskAddr);
+    if (egRet != 0) {
+        log_user("[RemoteCall] task_exc_guard skipped ret=%d off=0x%x task=0x%llx\n",
+                 egRet, off_task_task_exc_guard, g_RC_taskAddr);
     }
 
     mach_exception_code_t guardCode = 0;
