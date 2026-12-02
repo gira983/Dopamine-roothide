@@ -26,6 +26,7 @@ static BOOL gOffsetsReady;
 static BOOL gHasIOSurfaceOffsets;
 static void *gDarkSword;
 static void *gTitan;
+static void *gJB;
 
 // Unbuffered file log survives a kernel panic, unlike the chain log buffer.
 static void kdy_log(const char *fmt, ...) {
@@ -134,6 +135,7 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
         kdy_log("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
         return NO;
     }
+    gJB = jb;
     BOOL kernelOK = NO;
     gDarkSword = kdy_open_framework(@"DarkSword");
     if (gDarkSword) {
@@ -204,14 +206,28 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     return YES;
 }
 
+BOOL kdy_jb_available(void) { return gJB != NULL; }
+
+uint64_t kdy_jb_proc_find(pid_t pid) {
+    static uint64_t (*fn)(pid_t);
+    if (!fn && gJB) fn = (uint64_t (*)(pid_t))dlsym(gJB, "proc_find");
+    return fn ? fn(pid) : 0;
+}
+
+static BOOL kdy_valid_kaddr(uint64_t addr) {
+    return addr >= 0xffff000000000000ULL;
+}
+
 ssize_t kdy_dopamine_kread(uint64_t addr, void *buf, size_t size) {
     if (!gReady || !gPrimitives.kreadbuf) return -1;
+    if (!kdy_valid_kaddr(addr) || addr + size < addr) return -1;
     gPrimitives.kreadbuf(addr, buf, size);
     return (ssize_t)size;
 }
 
 ssize_t kdy_dopamine_kwrite(uint64_t addr, const void *buf, size_t size) {
     if (!gReady || !gPrimitives.kwritebuf) return -1;
+    if (!kdy_valid_kaddr(addr) || addr + size < addr) return -1;
     gPrimitives.kwritebuf(addr, (void *)buf, size);
     return (ssize_t)size;
 }
