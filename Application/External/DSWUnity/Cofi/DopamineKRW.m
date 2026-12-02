@@ -77,6 +77,23 @@ static BOOL kdy_grab_kernelcache_lara(NSString *outPath) {
     return fn(outPath);
 }
 
+static BOOL kdy_kernelcache_magic(NSString *path) {
+    NSFileHandle *h = [NSFileHandle fileHandleForReadingAtPath:path];
+    NSData *d = [h readDataOfLength:2];
+    [h closeFile];
+    if (d.length == 2) {
+        const uint8_t *b = d.bytes;
+        if (b[0] == 0x30 && b[1] == 0x84) return YES;
+    }
+    return NO;
+}
+
+static BOOL kdy_kernelcache_valid(NSString *path, NSString *build) {
+    if (![[NSFileManager defaultManager] fileExistsAtPath:path]) return NO;
+    if (kdy_kernelcache_magic(path)) return YES;
+    return build ? kdy_file_contains_build(path, build) : NO;
+}
+
 static BOOL kdy_file_contains_build(NSString *path, NSString *build) {
     if (!path || !build) return NO;
     NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
@@ -104,8 +121,8 @@ static NSString *kdy_cached_kernelcache(void) {
     NSString *cached = [NSString stringWithContentsOfFile:marker encoding:NSUTF8StringEncoding error:nil];
     if (![[NSFileManager defaultManager] fileExistsAtPath:docs]) return nil;
     if (build && cached && [cached isEqualToString:build]) return docs;
-    if (build && kdy_file_contains_build(docs, build)) {
-        [build writeToFile:marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    if (kdy_kernelcache_valid(docs, build)) {
+        if (build) [build writeToFile:marker atomically:YES encoding:NSUTF8StringEncoding error:nil];
         return docs;
     }
     return nil;
@@ -167,7 +184,7 @@ static NSString *kdy_kernelcache_path(void) {
     NSString *osStr = [[UIDevice currentDevice] systemVersion];
     NSString *donorOut = [docsDir stringByAppendingPathComponent:@"kernelcache"];
     BOOL fetched = kdy_grab_kernelcache_lara(donorOut);
-    if (fetched && kdy_file_contains_build(donorOut, build)) {
+    if (fetched && kdy_kernelcache_valid(donorOut, build)) {
         kdy_remember_path(donorOut);
         kdy_cache_kernelcache(donorOut);
         return donorOut;
@@ -178,10 +195,10 @@ static NSString *kdy_kernelcache_path(void) {
         kdy_log("[DopamineKRW] grab_images_for ret=%d build=%s\n", fetched, build.UTF8String);
     }
     NSString *docs = [docsDir stringByAppendingPathComponent:@"kernelcache"];
-    if (!fetched || !kdy_file_contains_build(docs, build)) {
+    if (!fetched || !kdy_kernelcache_valid(docs, build)) {
         kdy_log("[DopamineKRW] exact fetch failed, trying latest firmware\n");
         fetched = grab_images(docsDir);
-        if (!fetched || !kdy_file_contains_build(docs, build)) {
+        if (!fetched || !kdy_kernelcache_valid(docs, build)) {
             [fm removeItemAtPath:docs error:nil];
             kdy_log("[DopamineKRW] kernelcache not found\n");
             return nil;
