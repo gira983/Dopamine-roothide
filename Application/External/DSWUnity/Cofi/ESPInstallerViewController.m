@@ -370,6 +370,11 @@ static void DSAttachPulse(UIView *view) {
 
     log_user("[ESP] Step 1: Running kernel exploit...\n");
 
+    if (kdy_dopamine_krw_bootstrap()) {
+        log_user("[ESP] Dopamine kernel r/w ready (all supported devices)\n");
+        return YES;
+    }
+
     if (@available(iOS 17.0, *)) {
         int ret = kexploit_opa334();
         if (ret != 0) {
@@ -389,12 +394,8 @@ static void DSAttachPulse(UIView *view) {
             log_user("[ESP] XPF patchfinder failed: %d (non-fatal)\n", ret);
         }
     } else {
-        log_user("[ESP] Step 1: Dopamine 15-16 bootstrap (DarkSword + Titan)...\n");
-        if (!kdy_dopamine_krw_bootstrap()) {
-            log_user("[ESP] Dopamine kernel exploit failed\n");
-            return NO;
-        }
-        log_user("[ESP] Dopamine kernel r/w ready\n");
+        log_user("[ESP] Dopamine kernel exploit failed\n");
+        return NO;
     }
 
     return YES;
