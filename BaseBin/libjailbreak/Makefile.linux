@@ -1,5 +1,5 @@
 TARGET = libjailbreak.dylib
-CC ?= clang
+CC = clang
 
 SDKROOT ?= $(THEOS)/sdks/iPhoneOS16.5.sdk
 CHOMA_PATH ?= ../../Application/External/DSWUnity/Cofi/XPF/external/ChOma
