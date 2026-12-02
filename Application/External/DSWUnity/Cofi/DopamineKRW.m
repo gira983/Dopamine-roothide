@@ -11,12 +11,35 @@
 #import "kexploit/kutils.h"
 #import <libgrabkernel2/libgrabkernel2.h>
 #import "LogTextView.h"
+#import <stdarg.h>
+#import <fcntl.h>
+#import <unistd.h>
+#import <string.h>
+
+#define KDY_ENABLE_TITAN 0
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
 static BOOL gHasIOSurfaceOffsets;
 static void *gDarkSword;
 static void *gTitan;
+
+// Unbuffered file log survives a kernel panic, unlike the chain log buffer.
+static void kdy_log(const char *fmt, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/DopamineKRW.log"];
+    int fd = open(path.fileSystemRepresentation, O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd >= 0) {
+        write(fd, buf, strlen(buf));
+        fsync(fd);
+        close(fd);
+    }
+    log_user("%s", buf);
+}
 
 static void *kdy_open_framework(NSString *name) {
     NSString *path = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:
@@ -36,7 +59,7 @@ static NSString *kdy_kernelcache_path(void) {
         if ([fm fileExistsAtPath:preboot]) return preboot;
     }
     NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
-    log_user("[DopamineKRW] downloading kernelcache\n");
+    kdy_log("[DopamineKRW] downloading kernelcache\n");
     if (grab_images(docsDir) && [fm fileExistsAtPath:docs]) return docs;
     return nil;
 }
@@ -48,12 +71,12 @@ static BOOL kdy_prepare_offsets(void) {
     if (gOffsetsReady) return YES;
     NSString *path = kdy_kernelcache_path();
     if (!path) {
-        log_user("[DopamineKRW] kernelcache not found\n");
+        kdy_log("[DopamineKRW] kernelcache not found\n");
         return NO;
     }
-    log_user("[DopamineKRW] xpf start %s\n", path.fileSystemRepresentation);
+    kdy_log("[DopamineKRW] xpf start %s\n", path.fileSystemRepresentation);
     if (xpf_start_with_kernel_path(path.fileSystemRepresentation) != 0) {
-        log_user("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
+        kdy_log("[DopamineKRW] xpf start failed: %s\n", xpf_get_error() ?: "?");
         return NO;
     }
     const char *all[] = {"translation","trustcache","sandbox","physmap","struct","physrw","IOSurface"};
@@ -63,7 +86,7 @@ static BOOL kdy_prepare_offsets(void) {
         const char *one[] = { all[i], NULL };
         xpc_object_t d = xpf_construct_offset_dictionary(one);
         if (!d) {
-            log_user("[DopamineKRW] xpf skip %s: %s\n", all[i], xpf_get_error() ?: "?");
+            kdy_log("[DopamineKRW] xpf skip %s: %s\n", all[i], xpf_get_error() ?: "?");
             continue;
         }
         xpc_dictionary_apply(d, ^bool(const char *k, xpc_object_t v) {
@@ -73,13 +96,18 @@ static BOOL kdy_prepare_offsets(void) {
         n++;
         if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
     }
-    log_user("[DopamineKRW] xpf sets=%d iosurface=%d\n", n, gHasIOSurfaceOffsets);
+    kdy_log("[DopamineKRW] xpf sets=%d iosurface=%d\n", n, gHasIOSurfaceOffsets);
     xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", gXPF.kernelBase);
     jbinfo_initialize_dynamic_offsets(dict);
     jbinfo_initialize_hardcoded_offsets();
     xpf_stop();
     gOffsetsReady = YES;
-    log_user("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
+    kdy_log("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
+    kdy_log("[DopamineKRW] check slide=0x%llx socket.usecount=0x%x inpcb.next=0x%x protosw.input=0x%x\n",
+            (unsigned long long)kconstant(slide),
+            (unsigned)koffsetof(socket, usecount),
+            (unsigned)koffsetof(inpcb, list_next),
+            (unsigned)koffsetof(protosw, input));
     return YES;
 }
 
@@ -92,7 +120,7 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     NSString *jbPath = [[[NSBundle mainBundle] bundlePath] stringByAppendingPathComponent:@"Frameworks/libjailbreak.dylib"];
     void *jb = dlopen(jbPath.fileSystemRepresentation, RTLD_NOW | RTLD_GLOBAL);
     if (!jb) {
-        log_user("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
+        kdy_log("[DopamineKRW] libjailbreak load failed: %s\n", dlerror());
         return NO;
     }
     BOOL kernelOK = NO;
@@ -100,28 +128,30 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     if (clearSword) {
         int (*csInit)(const char *) = (int (*)(const char *))dlsym(clearSword, "exploit_init");
         if (csInit) {
+            kdy_log("[DopamineKRW] ClearSword run...\n");
             int r = csInit("default");
-            log_user("[DopamineKRW] ClearSword init=%d\n", r);
+            kdy_log("[DopamineKRW] ClearSword init=%d kread=%p kwrite=%p\n", r,
+                    (void *)gPrimitives.kreadbuf, (void *)gPrimitives.kwritebuf);
             kernelOK = (r == 0);
         } else {
-            log_user("[DopamineKRW] ClearSword exploit_init missing\n");
+            kdy_log("[DopamineKRW] ClearSword exploit_init missing\n");
         }
     } else {
-        log_user("[DopamineKRW] ClearSword load failed: %s\n", dlerror());
+        kdy_log("[DopamineKRW] ClearSword load failed: %s\n", dlerror());
     }
     if (!kernelOK) {
         gDarkSword = kdy_open_framework(@"DarkSword");
         if (!gDarkSword) {
-            log_user("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
+            kdy_log("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
             return NO;
         }
         int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
         if (!darkInit) {
-            log_user("[DopamineKRW] DarkSword exploit_init missing\n");
+            kdy_log("[DopamineKRW] DarkSword exploit_init missing\n");
             return NO;
         }
         int r = darkInit("default");
-        log_user("[DopamineKRW] DarkSword init=%d\n", r);
+        kdy_log("[DopamineKRW] DarkSword init=%d\n", r);
         kernelOK = (r == 0);
     }
     if (!kernelOK) return NO;
@@ -130,24 +160,29 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
     libjailbreak_translation_init();
     if (gHasIOSurfaceOffsets) libjailbreak_IOSurface_primitives_init();
 
+#if KDY_ENABLE_TITAN
+    kdy_log("[DopamineKRW] Titan run...\n");
     gTitan = kdy_open_framework(@"Titan");
     if (gTitan) {
         int (*titanInit)(const char *) = (int (*)(const char *))dlsym(gTitan, "exploit_init");
         if (titanInit) {
-            log_user("[DopamineKRW] Titan init=%d\n", titanInit("default"));
+            kdy_log("[DopamineKRW] Titan init=%d\n", titanInit("default"));
         }
     }
+#else
+    kdy_log("[DopamineKRW] Titan skipped (isolation build)\n");
+#endif
 
     cpu_subtype_t subtype = 0;
     size_t sz = sizeof(subtype);
     sysctlbyname("hw.cpusubtype", &subtype, &sz, NULL, 0);
     if ((subtype & ~CPU_SUBTYPE_MASK) != CPU_SUBTYPE_ARM64E) {
-        log_user("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
+        kdy_log("[DopamineKRW] arm64_kcall_init=%d\n", arm64_kcall_init());
     }
-    log_user("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
+    kdy_log("[DopamineKRW] physrw=%d\n", libjailbreak_physrw_init(false));
 
     gReady = YES;
-    log_user("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
+    kdy_log("[DopamineKRW] kernel r/w ready base=0x%llx slide=0x%llx\n",
            (unsigned long long)gSystemInfo.kernelConstant.base,
            (unsigned long long)gSystemInfo.kernelConstant.slide);
     return YES;
