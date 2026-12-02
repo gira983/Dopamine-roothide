@@ -1370,10 +1370,11 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
         remote_call_note_init_failure(RemoteCallInitFailureProcessMissing, 0);
         return -1;
     }
-    uint32_t targetPid = kread32(procAddr + off_proc_p_pid);
+    uint32_t targetPid = kdy_dopamine_krw_ready() ? (uint32_t)kdy_find_pid_by_name(process)
+                                                  : kread32(procAddr + off_proc_p_pid);
     printf("[RemoteCall] Found %s in kernel (pid=%u) — preparing EXC_GUARD thread hijack.\n", process, targetPid);
     RC_DEBUG("[%s:%d] process: %s, pid: %u\n", __FUNCTION__, __LINE__, process, targetPid);
-    g_RC_taskAddr = proc_task(procAddr);
+    g_RC_taskAddr = kdy_dopamine_krw_ready() ? kdy_jb_proc_task(procAddr) : proc_task(procAddr);
     if (!g_RC_taskAddr || !is_kaddr_valid(g_RC_taskAddr)) {
         printf("[%s:%d] invalid task for process %s proc=%#llx task=%#llx\n",
                __FUNCTION__, __LINE__, process, procAddr, g_RC_taskAddr);
@@ -1381,7 +1382,14 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
         return -1;
     }
 
-    uint64_t selfTask = task_self();
+    uint64_t selfTask;
+    if (kdy_dopamine_krw_ready()) {
+        uint64_t selfProc = kdy_jb_proc_find(getpid());
+        selfTask = selfProc ? kdy_jb_proc_task(selfProc) : 0;
+        printf("[RemoteCall] jb selfProc=%#llx selfTask=%#llx\n", selfProc, selfTask);
+    } else {
+        selfTask = task_self();
+    }
     if (!selfTask || !is_kaddr_valid(selfTask)) {
         printf("[%s:%d] invalid self task while preparing %s RemoteCall task=%#llx\n",
                __FUNCTION__, __LINE__, process, selfTask);
