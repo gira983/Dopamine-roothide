@@ -119,6 +119,7 @@ BOOL kdy_dopamine_krw_ready(void) { return gReady; }
 
 BOOL kdy_dopamine_krw_bootstrap(void) {
     if (gReady) return YES;
+    kdy_log("[DopamineKRW] bootstrap enter\n");
     if (!kdy_prepare_offsets()) return NO;
 #if KDY_DRYRUN
     kdy_log("[DopamineKRW] dry run: stopping before exploits\n");
@@ -132,35 +133,32 @@ BOOL kdy_dopamine_krw_bootstrap(void) {
         return NO;
     }
     BOOL kernelOK = NO;
-    void *clearSword = kdy_open_framework(@"ClearSword");
-    if (clearSword) {
-        int (*csInit)(const char *) = (int (*)(const char *))dlsym(clearSword, "exploit_init");
-        if (csInit) {
-            kdy_log("[DopamineKRW] ClearSword run...\n");
-            int r = csInit("default");
-            kdy_log("[DopamineKRW] ClearSword init=%d kread=%p kwrite=%p\n", r,
+    gDarkSword = kdy_open_framework(@"DarkSword");
+    if (gDarkSword) {
+        int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
+        if (darkInit) {
+            kdy_log("[DopamineKRW] DarkSword run...\n");
+            int r = darkInit("default");
+            kdy_log("[DopamineKRW] DarkSword init=%d kread=%p kwrite=%p\n", r,
                     (void *)gPrimitives.kreadbuf, (void *)gPrimitives.kwritebuf);
             kernelOK = (r == 0);
         } else {
-            kdy_log("[DopamineKRW] ClearSword exploit_init missing\n");
+            kdy_log("[DopamineKRW] DarkSword exploit_init missing\n");
         }
     } else {
-        kdy_log("[DopamineKRW] ClearSword load failed: %s\n", dlerror());
+        kdy_log("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
     }
     if (!kernelOK) {
-        gDarkSword = kdy_open_framework(@"DarkSword");
-        if (!gDarkSword) {
-            kdy_log("[DopamineKRW] DarkSword load failed: %s\n", dlerror());
-            return NO;
+        void *clearSword = kdy_open_framework(@"ClearSword");
+        if (clearSword) {
+            int (*csInit)(const char *) = (int (*)(const char *))dlsym(clearSword, "exploit_init");
+            if (csInit) {
+                kdy_log("[DopamineKRW] ClearSword run...\n");
+                int r = csInit("default");
+                kdy_log("[DopamineKRW] ClearSword init=%d\n", r);
+                kernelOK = (r == 0);
+            }
         }
-        int (*darkInit)(const char *) = (int (*)(const char *))dlsym(gDarkSword, "exploit_init");
-        if (!darkInit) {
-            kdy_log("[DopamineKRW] DarkSword exploit_init missing\n");
-            return NO;
-        }
-        int r = darkInit("default");
-        kdy_log("[DopamineKRW] DarkSword init=%d\n", r);
-        kernelOK = (r == 0);
     }
     if (!kernelOK) return NO;
 
