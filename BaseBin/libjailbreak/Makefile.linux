@@ -4,10 +4,11 @@ CC = clang
 SDKROOT ?= $(THEOS)/sdks/iPhoneOS16.5.sdk
 CHOMA_PATH ?= ../../Application/External/DSWUnity/Cofi/XPF/external/ChOma
 
-CFLAGS = -isysroot $(SDKROOT) -arch arm64 -miphoneos-version-min=15.0 -fobjc-arc \
-         -I../.include -I../_external/modules/litehook/src -I$(CHOMA_PATH)/include \
-         -D BUILD_STANDALONE=0 -Wno-everything
-LDFLAGS = -L$(CHOMA_PATH)/output/ios/lib -lchoma -larchive -lbsm \
+CFLAGS = -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -F$(SDKROOT)/System/Library/Frameworks \
+         -target arm64-apple-ios15.0 -arch arm64 -miphoneos-version-min=15.0 -fblocks -fobjc-arc \
+         -I../.include -I../_external/include -I../_external/modules/litehook/src \
+         -I$(CHOMA_PATH)/include -D BUILD_STANDALONE=0 -Wno-everything
+LDFLAGS = -L$(CHOMA_PATH)/output/ios/lib -L$(SDKROOT)/usr/lib -lchoma -larchive -lbsm \
           -Wl,-undefined,dynamic_lookup -Wl,-install_name,@loader_path/$(TARGET)
 
 SRC = $(wildcard src/*.c src/*.m src/*.S)
