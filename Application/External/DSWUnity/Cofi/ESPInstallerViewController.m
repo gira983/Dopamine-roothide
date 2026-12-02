@@ -294,6 +294,7 @@ static void DSAttachPulse(UIView *view) {
 
 - (void)runActivationChain {
     if (_espActive) return;
+    log_user("[ESP] Activate pressed — starting activation chain\n");
     _cleanupInProgress = NO;
     [self proceedActivationChain];
 }

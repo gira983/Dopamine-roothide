@@ -126,6 +126,27 @@ jobs:
           cp Application/External/DSWUnity/Cofi/XPF/output/ios/libxpf.dylib out/Payload/Cofi.app/libxpf.dylib
           cd out && zip -qry ../Cofi-linux.ipa Payload
           ls -lh ../Cofi-linux.ipa
+          python3 - <<'PYCHECK'
+          import zipfile, plistlib, sys, os
+          ipa = '../Cofi-linux.ipa'
+          z = zipfile.ZipFile(ipa)
+          names = set(z.namelist())
+          required = [
+              'Payload/Cofi.app/Cofi',
+              'Payload/Cofi.app/Info.plist',
+              'Payload/Cofi.app/libxpf.dylib',
+              'Payload/Cofi.app/AppIcon60x60@2x.png',
+          ]
+          missing = [r for r in required if r not in names]
+          if missing:
+              sys.exit('IPA missing: %s' % missing)
+          d = plistlib.loads(z.read('Payload/Cofi.app/Info.plist'))
+          assert d['CFBundleExecutable'] == 'Cofi', d.get('CFBundleExecutable')
+          assert d['CFBundleIdentifier'] == 'Ds.Dswunity.Esp', d.get('CFBundleIdentifier')
+          assert 'UIApplicationSceneManifest' in d, 'missing scene manifest'
+          assert not any('Storyboard' in k for k in d), 'storyboard refs present'
+          print('IPA verified: %d entries, %d bytes' % (len(names), os.path.getsize(ipa)))
+          PYCHECK
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

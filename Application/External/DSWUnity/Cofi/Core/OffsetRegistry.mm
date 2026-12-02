@@ -140,6 +140,7 @@ std::atomic<bool> g_ready{false};
 /* Local build: offsets come from Core/GameOffsets.h, no license server. */
 __attribute__((constructor)) static void kdy_offsets_init_local(void) {
     g_ready.store(true, std::memory_order_release);
+    printf("[OffsetRegistry] local offsets ready (game %s)\n", GameOffsets::ExpectedGameVersion);
 }
 
 void slotsZero() {

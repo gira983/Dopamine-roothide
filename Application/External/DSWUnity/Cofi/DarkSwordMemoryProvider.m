@@ -165,6 +165,9 @@ static BOOL CofiExtmodStatsAreZero(const int64_t *stats) {
         for (size_t off = 0; off + 48 <= got; off += 8) {
             if (memcmp(buffer + off, stats, 48) == 0) [matches addObject:@(off)];
         }
+        printf("[extmod] attempt=%d stats=%lld,%lld,%lld candidates=%lu\n",
+               attempt, (long long)stats[0], (long long)stats[1], (long long)stats[2],
+               (unsigned long)matches.count);
         if (matches.count == 0) { candidates = nil; break; }
         if (!candidates) candidates = [matches mutableCopy];
         else [candidates intersectSet:matches];
@@ -173,8 +176,12 @@ static BOOL CofiExtmodStatsAreZero(const int64_t *stats) {
     free(buffer);
     if (candidates.count == 1) {
         uint32_t off = (uint32_t)[candidates.anyObject unsignedIntegerValue];
-        if (off && off < 0x1000) return off;
+        if (off && off < 0x1000) {
+            printf("[extmod] resolved offset=0x%x\n", off);
+            return off;
+        }
     }
+    printf("[extmod] unresolved (candidates=%lu)\n", (unsigned long)candidates.count);
     return 0;
 }
 
