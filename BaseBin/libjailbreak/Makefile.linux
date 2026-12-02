@@ -8,7 +8,7 @@ CFLAGS = -isysroot $(SDKROOT) -I$(SDKROOT)/usr/include -F$(SDKROOT)/System/Libra
          -target arm64-apple-ios15.0 -arch arm64 -miphoneos-version-min=15.0 -fblocks -fobjc-arc \
          -I.. -I../.include -I../libroothider -I../_external/include -I../_external/include/libarchive -I../_external/modules/litehook/src \
          -I$(CHOMA_PATH)/include -D BUILD_STANDALONE=0 -Wno-everything
-LDFLAGS = -L$(CHOMA_PATH)/output/ios/lib -L$(SDKROOT)/usr/lib -larchive -lbsm -lcompiler_rt \
+LDFLAGS = -L$(CHOMA_PATH)/output/ios/lib -L$(SDKROOT)/usr/lib -larchive -lbsm \
           -fuse-ld=lld -Wl,-undefined,dynamic_lookup -Wl,-install_name,@rpath/$(TARGET)
 
 SRC = $(wildcard src/*.c src/*.m src/*.S) $(wildcard $(CHOMA_PATH)/src/*.c)
