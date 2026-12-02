@@ -17,7 +17,7 @@
 #import <string.h>
 
 #define KDY_ENABLE_TITAN 0
-#define KDY_DRYRUN 1
+#define KDY_DRYRUN 0
 
 static BOOL gReady;
 static BOOL gOffsetsReady;
@@ -98,12 +98,15 @@ static BOOL kdy_prepare_offsets(void) {
         if (strcmp(all[i], "IOSurface") == 0) gHasIOSurfaceOffsets = YES;
     }
     kdy_log("[DopamineKRW] xpf sets=%d iosurface=%d\n", n, gHasIOSurfaceOffsets);
-    xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", gXPF.kernelBase);
+    uint64_t staticBase = gXPF.kernelBase;
+    if (staticBase == 0) staticBase = 0xfffffff007004000ULL; // canonical static kernel base, iOS 15-16
+    xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", staticBase);
     jbinfo_initialize_dynamic_offsets(dict);
     jbinfo_initialize_hardcoded_offsets();
     xpf_stop();
     gOffsetsReady = YES;
-    kdy_log("[DopamineKRW] offsets ready staticBase=0x%llx\n", (unsigned long long)gXPF.kernelBase);
+    kdy_log("[DopamineKRW] offsets ready staticBase=0x%llx xpfBase=0x%llx\n",
+            (unsigned long long)staticBase, (unsigned long long)gXPF.kernelBase);
     kdy_log("[DopamineKRW] check slide=0x%llx socket.usecount=0x%x inpcb.next=0x%x protosw.input=0x%x\n",
             (unsigned long long)kconstant(slide),
             (unsigned)koffsetof(socket, usecount),
