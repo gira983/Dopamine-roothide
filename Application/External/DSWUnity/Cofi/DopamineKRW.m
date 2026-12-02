@@ -1,6 +1,8 @@
 #import "DopamineKRW.h"
 #import <dlfcn.h>
 #import <sys/sysctl.h>
+#import <dirent.h>
+#import <unistd.h>
 #import <libjailbreak/libjailbreak.h>
 #import <libjailbreak/primitives.h>
 #import <libjailbreak/primitives_IOSurface.h>
@@ -59,6 +61,26 @@ static NSString *kdy_sysctl_string(const char *name) {
     return [NSString stringWithUTF8String:buf];
 }
 
+static BOOL kdy_file_contains_build(NSString *path, NSString *build) {
+    if (!path || !build) return NO;
+    NSData *data = [NSData dataWithContentsOfFile:path options:NSDataReadingMappedIfSafe error:nil];
+    NSData *needle = [build dataUsingEncoding:NSUTF8StringEncoding];
+    if (!data || !needle) return NO;
+    return [data rangeOfData:needle options:0 range:NSMakeRange(0, data.length)].location != NSNotFound;
+}
+
+static NSString *kdy_remembered_path(void) {
+    NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache.path"];
+    NSString *s = [NSString stringWithContentsOfFile:p encoding:NSUTF8StringEncoding error:nil];
+    if (s.length && access(s.fileSystemRepresentation, R_OK) == 0) return s;
+    return nil;
+}
+
+static void kdy_remember_path(NSString *path) {
+    NSString *p = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache.path"];
+    [path writeToFile:p atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
 static NSString *kdy_cached_kernelcache(void) {
     NSString *docs = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/kernelcache"];
     NSString *marker = [docs stringByAppendingString:@".build"];
@@ -86,15 +108,26 @@ static NSString *kdy_kernelcache_path(void) {
     if ([fm fileExistsAtPath:inApp]) return inApp;
     NSString *cached = kdy_cached_kernelcache();
     if (cached) return cached;
+    NSString *remembered = kdy_remembered_path();
+    if (remembered) { kdy_cache_kernelcache(remembered); return remembered; }
     const char *hash = get_bootManifestHash();
     if (hash) {
         NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", hash];
-        if ([fm fileExistsAtPath:preboot]) { kdy_cache_kernelcache(preboot); return preboot; }
+        if (access(preboot.fileSystemRepresentation, R_OK) == 0) {
+            kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
+        }
     }
-    NSArray *prebootDirs = [fm contentsOfDirectoryAtPath:@"/private/preboot" error:nil];
-    for (NSString *d in prebootDirs) {
-        NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%@/System/Library/Caches/com.apple.kernelcaches/kernelcache", d];
-        if ([fm fileExistsAtPath:preboot]) { kdy_cache_kernelcache(preboot); return preboot; }
+    DIR *dir = opendir("/private/preboot");
+    if (dir) {
+        struct dirent *ent;
+        while ((ent = readdir(dir))) {
+            if (ent->d_name[0] == '.') continue;
+            NSString *preboot = [NSString stringWithFormat:@"/private/preboot/%s/System/Library/Caches/com.apple.kernelcaches/kernelcache", ent->d_name];
+            if (access(preboot.fileSystemRepresentation, R_OK) == 0) {
+                closedir(dir); kdy_remember_path(preboot); kdy_cache_kernelcache(preboot); return preboot;
+            }
+        }
+        closedir(dir);
     }
     kdy_log("[DopamineKRW] preboot kernelcache unavailable, fetching exact build\n");
     NSString *docsDir = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents"];
@@ -102,13 +135,24 @@ static NSString *kdy_kernelcache_path(void) {
     NSString *model = kdy_sysctl_string("hw.machine");
     NSString *board = kdy_sysctl_string("hw.target");
     NSString *osStr = [[UIDevice currentDevice] systemVersion];
-    if (build && model && board &&
-        grab_images_for(osStr, build, model, board, docsDir)) {
-        NSString *docs = [docsDir stringByAppendingPathComponent:@"kernelcache"];
-        if ([fm fileExistsAtPath:docs]) { kdy_cache_kernelcache(docs); return docs; }
+    BOOL fetched = NO;
+    if (build && model && board) {
+        fetched = grab_images_for(osStr, build, model, board, docsDir);
+        kdy_log("[DopamineKRW] grab_images_for ret=%d build=%s\n", fetched, build.UTF8String);
     }
-    kdy_log("[DopamineKRW] kernelcache not found\n");
-    return nil;
+    NSString *docs = [docsDir stringByAppendingPathComponent:@"kernelcache"];
+    if (!fetched || !kdy_file_contains_build(docs, build)) {
+        kdy_log("[DopamineKRW] exact fetch failed, trying latest firmware\n");
+        fetched = grab_images(docsDir);
+        if (!fetched || !kdy_file_contains_build(docs, build)) {
+            [fm removeItemAtPath:docs error:nil];
+            kdy_log("[DopamineKRW] kernelcache not found\n");
+            return nil;
+        }
+    }
+    kdy_remember_path(docs);
+    kdy_cache_kernelcache(docs);
+    return docs;
 }
 
 // DarkSword reads kernel fields through koffsetof()/ksymbol(), which come from
