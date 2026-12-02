@@ -77,6 +77,8 @@ static BOOL kdy_grab_kernelcache_lara(NSString *outPath) {
     return fn(outPath);
 }
 
+static BOOL kdy_file_contains_build(NSString *path, NSString *build);
+
 static BOOL kdy_kernelcache_magic(NSString *path) {
     NSFileHandle *h = [NSFileHandle fileHandleForReadingAtPath:path];
     NSData *d = [h readDataOfLength:2];
