@@ -409,6 +409,13 @@ static void DSAttachPulse(UIView *view) {
         return YES;
     }
 
+    if (@available(iOS 17.0, *)) {
+        // extension_set layout is only verified for 17+; patching on 16 can hit pgrp/cred
+    } else {
+        log_user("[ESP] Sandbox patch skipped on iOS 16 (unsafe extension_set layout)\n");
+        return YES;
+    }
+
     log_user("[ESP] Step 2: Patching sandbox extensions...\n");
 
     int ret = patch_sandbox_ext();
