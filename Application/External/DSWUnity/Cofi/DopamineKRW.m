@@ -270,6 +270,17 @@ static BOOL kdy_prepare_offsets(void) {
     xpc_dictionary_set_uint64(dict, "kernelConstant.staticBase", staticBase);
     jbinfo_initialize_dynamic_offsets(dict);
     jbinfo_initialize_hardcoded_offsets();
+    uint32_t kv;
+    if ((kv = (uint32_t)koffsetof(thread, machine_kstackptr))) off_thread_machine_kstackptr = kv;
+    if ((kv = (uint32_t)koffsetof(thread, machine_contextData))) off_thread_machine_contextdata = kv;
+    if ((kv = (uint32_t)koffsetof(task, itk_space))) off_task_itk_space = kv;
+    if ((kv = (uint32_t)koffsetof(task, threads))) off_task_threads_next = kv;
+    if ((kv = (uint32_t)koffsetof(ipc_space, table))) off_ipc_space_is_table = kv;
+    if ((kv = (uint32_t)koffsetof(ipc_entry, object))) off_ipc_entry_ie_object = kv;
+    if ((kv = (uint32_t)koffsetof(ipc_port, kobject))) off_ipc_port_ip_kobject = kv;
+    kdy_log("[DopamineKRW] koffsetof kstack=0x%x ctx=0x%x itk=0x%x threads=0x%x\n",
+            off_thread_machine_kstackptr, off_thread_machine_contextdata,
+            off_task_itk_space, off_task_threads_next);
     xpf_stop();
     gOffsetsReady = YES;
     kdy_log("[DopamineKRW] offsets ready staticBase=0x%llx xpfBase=0x%llx\n",

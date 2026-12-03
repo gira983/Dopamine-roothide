@@ -664,7 +664,7 @@ bool set_exception_port_on_thread(mach_port_t exceptionPort, uint64_t currThread
     if(useMigFilterBypass)
         usleep(100000);
 
-    thread_set_mutex(g_RC_dummyThreadAddr, g_RC_selfThreadCtid);
+    if (useMigFilterBypass) thread_set_mutex(g_RC_dummyThreadAddr, g_RC_selfThreadCtid);
 
     if (!thread_resume_wrapper(machThread))
     {
@@ -749,7 +749,7 @@ bool set_exception_port_on_thread(mach_port_t exceptionPort, uint64_t currThread
         }
     }
 
-    thread_set_mutex(g_RC_dummyThreadAddr, 0x40000000);
+    if (useMigFilterBypass) thread_set_mutex(g_RC_dummyThreadAddr, 0x40000000);
 
     thread_set_exception_ports(g_RC_dummyThreadMach, 0, exceptionPort, EXCEPTION_STATE | MACH_EXCEPTION_CODES, ARM_THREAD_STATE64);
 
