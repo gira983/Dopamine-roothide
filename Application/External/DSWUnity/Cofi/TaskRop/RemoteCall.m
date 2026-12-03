@@ -1370,8 +1370,10 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
         remote_call_note_init_failure(RemoteCallInitFailureProcessMissing, 0);
         return -1;
     }
-    uint32_t targetPid = kdy_dopamine_krw_ready() ? (uint32_t)kdy_find_pid_by_name(process)
-                                                  : kread32(procAddr + off_proc_p_pid);
+    uint32_t targetPid = kread32(procAddr + off_proc_p_pid);
+    if (targetPid == 0 || targetPid == 0xFFFFFFFF) {
+        targetPid = (uint32_t)kdy_find_pid_by_name(process);
+    }
     printf("[RemoteCall] Found %s in kernel (pid=%u) — preparing EXC_GUARD thread hijack.\n", process, targetPid);
     RC_DEBUG("[%s:%d] process: %s, pid: %u\n", __FUNCTION__, __LINE__, process, targetPid);
     g_RC_taskAddr = kdy_dopamine_krw_ready() ? kdy_jb_proc_task(procAddr) : proc_task(procAddr);
@@ -1464,6 +1466,12 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
     }
     RC_DEBUG("[%s:%d] dummyThreadMach=0x%x\n",
              __FUNCTION__, __LINE__, dummyThreadMach);
+    uint64_t dbgItk = kread_ptr(selfTask + off_task_itk_space);
+    uint64_t dbgRaw = dbgItk ? kread_ptr(dbgItk + off_ipc_space_is_table) : 0;
+    uint64_t dbgTab = dbgItk ? kread_smrptr(dbgItk + off_ipc_space_is_table) : 0;
+    uint64_t dbgEntry = task_get_ipc_port_table_entry(selfTask, dummyThreadMach);
+    log_user("[RC] ipc dbg itk=%#llx raw=%#llx tab=%#llx entry=%#llx size=%#x smr=%d pac=%d\n",
+             dbgItk, dbgRaw, dbgTab, dbgEntry, sizeof_ipc_entry, smr_base, (int)gIsPACSupported);
     uint64_t dummyThreadAddr = task_get_ipc_port_kobject(selfTask, dummyThreadMach);
     if (!is_kaddr_valid(dummyThreadAddr)) {
         printf("[%s:%d] failed to resolve dummy thread kobject mach=0x%x addr=%#llx\n",
