@@ -130,7 +130,7 @@ jobs:
       - name: Build LaraTaskRop backend
         run: |
           mkdir -p out/Frameworks
-          CC=clang-19 Application/External/DSWUnity/Cofi/LaraTaskRop/build.sh "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk" "$PWD/out/Frameworks"
+          CC=clang-19 LD="$RUNNER_TEMP/theos/toolchain/linux/iphone/bin/ld" Application/External/DSWUnity/Cofi/LaraTaskRop/build.sh "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk" "$PWD/out/Frameworks"
 
       - name: Build Cofi
         run: |
