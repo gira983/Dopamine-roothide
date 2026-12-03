@@ -177,6 +177,27 @@ static void remote_call_pop_state(RemoteCallState *previous)
 #define g_RC_originalThreadOnly      (remote_call_current_state()->originalThreadOnly)
 #define g_RC_vphoneBridge            (remote_call_current_state()->vphoneBridge)
 
+
+static uint64_t rc_find_tro_for_task(uint64_t thr, uint64_t task, uint32_t *troOffOut, uint32_t *taskOffOut)
+{
+    for (uint32_t off = 0x300; off < 0x500; off += 8) {
+        uint64_t p = kread64(thr + off);
+        if (!is_kaddr_valid(p)) continue;
+        for (uint32_t j = 0; j < 8; j++) {
+            if (kread64(p + j * 8) == task) {
+                if (troOffOut) *troOffOut = off;
+                if (taskOffOut) *taskOffOut = j * 8;
+                return p;
+            }
+        }
+        if (off == 0x300) {
+            printf("[RC] tro scan thr=%#llx first=%#llx\n",
+                   (unsigned long long)thr, (unsigned long long)p);
+        }
+    }
+    return 0;
+}
+
 static void remote_call_note_init_failure(RemoteCallInitFailure failure, uint32_t pid)
 {
     g_RC_lastInitFailure = failure;
@@ -1554,17 +1575,13 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
 
     while (successThreadCount < targetInjectedThreadCount && validThreadCount < 5 && retryCount < 3) {
         uint64_t task = thread_get_task(currThread);
-        if (!task) {
-            uint64_t tro = kread64(currThread + off_thread_t_tro);
-            if (is_kaddr_valid(tro)) {
-                for (int ti = 0; ti < 8; ti++) {
-                    uint64_t cand = kread64(tro + ti * 8);
-                    if (cand == g_RC_taskAddr) {
-                        task = cand;
-                        printf("[RC] task resolved via tro+0x%x\n", ti * 8);
-                        break;
-                    }
-                }
+        if (task != g_RC_taskAddr) {
+            uint32_t troOff = 0, taskOff = 0;
+            uint64_t tro = rc_find_tro_for_task(currThread, g_RC_taskAddr, &troOff, &taskOff);
+            if (tro) {
+                task = g_RC_taskAddr;
+                printf("[RC] task resolved via t_tro+0x%x task+0x%x tro=%#llx\n",
+                       troOff, taskOff, (unsigned long long)tro);
             }
         }
         if (validThreadCount + successThreadCount < 12) {
