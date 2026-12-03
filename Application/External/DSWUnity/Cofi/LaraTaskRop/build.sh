@@ -22,3 +22,5 @@ CC="${CC:-clang}"
   -undefined dynamic_lookup \
   -Wl,-install_name,@rpath/LaraTaskRop.dylib \
   -o "$OUT/LaraTaskRop.dylib"
+
+if command -v ldid >/dev/null 2>&1; then ldid -S "$OUT/LaraTaskRop.dylib"; fi
