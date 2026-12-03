@@ -8,7 +8,7 @@ OUT="${2:-$ROOT/out/Frameworks}"
 mkdir -p "$OUT"
 CC="${CC:-clang}"
 "$CC" -dynamiclib -target arm64-apple-ios15.0 -isysroot "$SDK" \
-  -fobjc-arc -fblocks -fmodules -Wno-everything \
+  -fobjc-arc -fblocks -fmodules -fuse-ld=lld-19 -Wno-everything \
   -I "$COFI" -I "$COFI/kexploit" -I "$COFI/LaraTaskRop" \
   -I "$LARA" -I "$LARA/TaskRop" \
   -I "$ROOT/BaseBin/.include" -I "$ROOT/BaseBin/.include/libjailbreak" \
