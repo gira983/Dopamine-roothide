@@ -1554,6 +1554,12 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
 
     while (successThreadCount < targetInjectedThreadCount && validThreadCount < 5 && retryCount < 3) {
         uint64_t task = thread_get_task(currThread);
+        if (validThreadCount + successThreadCount < 12) {
+            printf("[RC] thr=%#llx task=%#llx self=%#llx tro=%#llx\n",
+                   (unsigned long long)currThread, (unsigned long long)task,
+                   (unsigned long long)g_RC_taskAddr,
+                   (unsigned long long)kread64(currThread + off_thread_t_tro));
+        }
         if (!task) {
             if (!validThreadCount) {
                 printf("[%s:%d] failed on getting first thread at all, resetting\n", __FUNCTION__, __LINE__);
