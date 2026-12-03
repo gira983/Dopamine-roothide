@@ -47,6 +47,33 @@ typedef enum {
     RemoteCallInitFailureOther,
 } RemoteCallInitFailure;
 
+#ifdef CFI_REMOTE_CALL_IMPL
+#define init_remote_call cfi_init_remote_call
+#define init_remote_call_with_first_exception_timeout cfi_init_remote_call_with_first_exception_timeout
+#define init_remote_call_original_thread_only_with_first_exception_timeout cfi_init_remote_call_original_thread_only_with_first_exception_timeout
+#define do_remote_call_stable cfi_do_remote_call_stable
+#define do_remote_call_stable_addr cfi_do_remote_call_stable_addr
+#define sign_state cfi_sign_state
+#define remote_read cfi_remote_read
+#define remote_read64 cfi_remote_read64
+#define remote_hexdump cfi_remote_hexdump
+#define remote_write cfi_remote_write
+#define remote_write64 cfi_remote_write64
+#define remote_writeStr cfi_remote_writeStr
+#define remote_call_trojan_mem cfi_remote_call_trojan_mem
+#define destroy_remote_call cfi_destroy_remote_call
+#define abandon_remote_call cfi_abandon_remote_call
+#define remote_call_has_local_state cfi_remote_call_has_local_state
+#define remote_call_current_success cfi_remote_call_current_success
+#define remote_call_current_pid cfi_remote_call_current_pid
+#define remote_call_uses_vphone_bridge cfi_remote_call_uses_vphone_bridge
+#define remote_call_set_stable_timeout_floor_ms cfi_remote_call_set_stable_timeout_floor_ms
+#define remote_call_last_init_failure cfi_remote_call_last_init_failure
+#define remote_call_last_init_failure_pid cfi_remote_call_last_init_failure_pid
+#define remote_call_init_failure_description cfi_remote_call_init_failure_description
+#define remote_call_with_session cfi_remote_call_with_session
+#endif
+
 mach_port_t create_exception_port(void);
 int disable_excguard_kill(uint64_t task);
 // One-shot override consumed by the next call to init_remote_call. When

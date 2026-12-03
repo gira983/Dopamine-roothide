@@ -127,6 +127,11 @@ jobs:
           cp Application/Dopamine/Exploits/ClearSword/Info.plist out/Frameworks/ClearSword.framework/
           ls -lh out/Frameworks/*/*
 
+      - name: Build LaraTaskRop backend
+        run: |
+          mkdir -p out/Frameworks
+          CC=clang-19 Application/External/DSWUnity/Cofi/LaraTaskRop/build.sh "$RUNNER_TEMP/theos/sdks/iPhoneOS16.5.sdk" "$PWD/out/Frameworks"
+
       - name: Build Cofi
         run: |
           export THEOS="$RUNNER_TEMP/theos"

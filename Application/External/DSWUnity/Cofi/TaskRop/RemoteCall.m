@@ -18,6 +18,7 @@
 #import <stdlib.h>
 #import <string.h>
 
+#define CFI_REMOTE_CALL_IMPL 1
 #import "RemoteCall.h"
 #import <sys/mman.h>
 #import "../VPhoneDebug.h"
