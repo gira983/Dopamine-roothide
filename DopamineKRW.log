@@ -1,0 +1,18 @@
+[DopamineKRW] app launched build 2026-12-03-1800
+[DopamineKRW] bootstrap enter
+[DopamineKRW] preboot kernelcache unavailable, fetching exact build
+[DopamineKRW] donor grab_kernelcache -> /var/mobile/Containers/Data/Application/2653AB26-4D14-4976-8DF5-9762EC7E256F/Documents/kernelcache
+[DopamineKRW] donor stderr: objc[612]: Class Partial is implemented in both /private/var/containers/Bundle/Application/8E47E3AB-7987-45D4-971C-D2BC2B6E93B7/Cofi.app/Cofi (0x100e21920) and /private/var/containers/Bundle/Application/8E47E3AB-7987-45D4-971C-D2BC2B6E93B7/Cofi.app/Frameworks/libgrabkernel2.dylib (0x115d88538). One of the two will be used. Which one is undefined.
+
+[DopamineKRW] donor ret=1 size=17942360 head=30840111
+[DopamineKRW] xpf start /var/mobile/Containers/Data/Application/2653AB26-4D14-4976-8DF5-9762EC7E256F/Documents/kernelcache
+[DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[DopamineKRW] xpf sets=6 iosurface=0
+[DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[DopamineKRW] DarkSword run...
+[DopamineKRW] DarkSword init=0 kread=0x11b033748 kwrite=0x11b033808
+[DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[DopamineKRW] Titan skipped (isolation build)
+[DopamineKRW] physrw skipped
+[DopamineKRW] kernel r/w ready base=0xfffffff01e284000 slide=0x17280000

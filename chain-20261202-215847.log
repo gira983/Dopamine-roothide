@@ -1,0 +1,28 @@
+# Cofi chain session 2026-12-02 21:58:47
+[21:58:47.707] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:47.707] [ESP] Step 1: Running kernel exploit...
+[21:58:47.708] [DopamineKRW] bootstrap enter
+[21:58:47.709] [DopamineKRW] xpf start /private/preboot/E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2/System/Library/Caches/com.apple.kernelcaches/kernelcache
+[21:58:47.725] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:47.752] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:47.936] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[21:58:47.936] [DopamineKRW] xpf sets=6 iosurface=0
+[21:58:47.938] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[21:58:47.938] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[21:58:47.940] [DopamineKRW] DarkSword run...
+[21:58:51.104] [DopamineKRW] DarkSword init=0 kread=0x11dc07748 kwrite=0x11dc07808
+[21:58:51.105] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[21:58:51.105] [DopamineKRW] Titan skipped (isolation build)
+[21:58:51.105] [DopamineKRW] physrw skipped
+[21:58:51.105] [DopamineKRW] kernel r/w ready base=0xfffffff011ffc000 slide=0xaff8000
+[21:58:51.105] [ESP] Dopamine kernel r/w ready (all supported devices)
+[21:58:51.105] [ESP] Sandbox already escaped
+[21:58:51.105] [ESP] Step 3: Opening SpringBoard channel...
+[21:58:51.105] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:51.106] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:51.106] [RemoteCall] Found SpringBoard in kernel (pid=919491904) — preparing EXC_GUARD thread hijack.
+[21:58:51.106] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:51.106] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:58:51.106] [init_remote_call:1387] invalid self task while preparing SpringBoard RemoteCall task=0
+[21:58:51.106] [ESP] SpringBoard channel failed: invalid task
+[21:58:51.107] [ESP] Activation failed

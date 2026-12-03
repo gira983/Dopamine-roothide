@@ -1,0 +1,236 @@
+{"app_name":"FFKRW","timestamp":"2026-12-01 22:07:40.00 +0300","app_version":"3.0.13-21","slice_uuid":"4c4c4455-5555-3144-a12d-66f8c9e57e76","build_version":"21","platform":2,"bundleID":"com.ffkrw.FFKRW","share_with_app_devs":0,"is_first_party":1,"bug_type":"309","os_version":"iPhone OS 16.6 (20G75)","roots_installed":0,"name":"FFKRW","incident_id":"73E0F883-EC27-4CC5-A532-8DF29E850BF4"}
+{
+  "uptime" : 39000,
+  "procRole" : "Unspecified",
+  "version" : 2,
+  "userID" : 0,
+  "deployVersion" : 210,
+  "modelCode" : "iPhone13,2",
+  "coalitionID" : 983,
+  "osVersion" : {
+    "isEmbedded" : true,
+    "train" : "iPhone OS 16.6",
+    "releaseType" : "User",
+    "build" : "20G75"
+  },
+  "captureTime" : "2026-12-01 22:07:39.5705 +0300",
+  "incident" : "73E0F883-EC27-4CC5-A532-8DF29E850BF4",
+  "pid" : 1787,
+  "cpuType" : "ARM-64",
+  "roots_installed" : 0,
+  "bug_type" : "309",
+  "procLaunch" : "2026-12-01 22:07:21.9642 +0300",
+  "procStartAbsTime" : 952129360489,
+  "procExitAbsTime" : 952551859330,
+  "procName" : "FFKRW",
+  "procPath" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/FFKRW",
+  "bundleInfo" : {"CFBundleShortVersionString":"3.0.13-21","CFBundleVersion":"21","CFBundleIdentifier":"com.ffkrw.FFKRW"},
+  "storeInfo" : {"deviceIdentifierForVendor":"82A2FB5A-7A7A-4069-B3DF-808ACA726388"},
+  "parentProc" : "FFKRW",
+  "parentPid" : 1780,
+  "coalitionName" : "com.ffkrw.FFKRW",
+  "crashReporterKey" : "0a9b96d82f1155f4b147f4e0aa7cb9f3c8e7404a",
+  "wasUnlockedSinceBoot" : 1,
+  "isLocked" : 0,
+  "codeSigningID" : "com.ffkrw.FFKRW",
+  "codeSigningTeamID" : "T8ALTGMVXN",
+  "codeSigningFlags" : 570450689,
+  "codeSigningValidationCategory" : 4,
+  "codeSigningTrustLevel" : 0,
+  "basebandVersion" : "3.80.01",
+  "vmRegionInfo" : "0 is not in any region.  Bytes before following region: 4310892544\n      REGION TYPE                 START - END      [ VSIZE] PRT\/MAX SHRMOD  REGION DETAIL\n      UNUSED SPACE AT START\n--->  \n      __TEXT                   100f30000-100fec000 [  752K] r-x\/r-x SM=COW  ...KRW.app\/FFKRW",
+  "exception" : {"codes":"0x0000000000000001, 0x0000000000000000","rawCodes":[1,0],"type":"EXC_BAD_ACCESS","signal":"SIGSEGV","subtype":"KERN_INVALID_ADDRESS at 0x0000000000000000"},
+  "termination" : {"flags":0,"code":11,"namespace":"SIGNAL","indicator":"Segmentation fault: 11","byProc":"exc handler","byPid":1787},
+  "ktriageinfo" : "VM - (arg = 0x0) Returned success with no page\nVM - (arg = 0x0) Returned success with no page\nVM - (arg = 0x0) Returned success with no page\nVM - (arg = 0x0) Returned success with no page\nVM - (arg = 0x0) Returned success with no page\n",
+  "vmregioninfo" : "0 is not in any region.  Bytes before following region: 4310892544\n      REGION TYPE                 START - END      [ VSIZE] PRT\/MAX SHRMOD  REGION DETAIL\n      UNUSED SPACE AT START\n--->  \n      __TEXT                   100f30000-100fec000 [  752K] r-x\/r-x SM=COW  ...KRW.app\/FFKRW",
+  "faultingThread" : 1,
+  "threads" : [{"id":360424,"queue":"com.apple.main-thread","frames":[{"imageOffset":3236,"symbol":"mach_msg2_trap","symbolLocation":8,"imageIndex":10},{"imageOffset":80756,"symbol":"mach_msg2_internal","symbolLocation":80,"imageIndex":10},{"imageOffset":81484,"symbol":"mach_msg_overwrite","symbolLocation":540,"imageIndex":10},{"imageOffset":4584,"symbol":"mach_msg","symbolLocation":24,"imageIndex":10},{"imageOffset":495652,"symbol":"__CFRunLoopServiceMachPort","symbolLocation":160,"imageIndex":11},{"imageOffset":500304,"symbol":"__CFRunLoopRun","symbolLocation":1208,"imageIndex":11},{"imageOffset":521196,"symbol":"CFRunLoopRunSpecific","symbolLocation":612,"imageIndex":11},{"imageOffset":794276,"symbol":"CFRunLoopRun","symbolLocation":64,"imageIndex":11},{"imageOffset":641172,"symbol":"DOHUDMain","symbolLocation":876,"imageIndex":0},{"imageOffset":446048,"symbol":"main","symbolLocation":264,"imageIndex":0},{"imageOffset":89580,"symbol":"start","symbolLocation":2220,"imageIndex":12}]},{"triggered":true,"id":360425,"threadState":{"x":[{"value":0},{"value":144115192387626953,"symbolLocation":144115188075855873,"symbol":"OBJC_CLASS_$_DOEnvironmentManager"},{"value":4311771080,"symbolLocation":0,"symbol":"OBJC_CLASS_$_DOEnvironmentManager"},{"value":4328588712},{"value":48},{"value":4356850048},{"value":4356895728},{"value":2},{"value":0},{"value":4311627253},{"value":4335768765},{"value":4222129005446784},{"value":14},{"value":4354787136},{"value":144115192387626953,"symbolLocation":144115188075855873,"symbol":"OBJC_CLASS_$_DOEnvironmentManager"},{"value":4311771080,"symbolLocation":0,"symbol":"OBJC_CLASS_$_DOEnvironmentManager"},{"value":144115192387626953,"symbolLocation":144115188075855873,"symbol":"OBJC_CLASS_$_DOEnvironmentManager"},{"value":2},{"value":0},{"value":4311669672,"symbolLocation":0,"symbol":"__block_literal_global"},{"value":8494011328,"symbolLocation":768,"symbol":"_dispatch_root_queues"},{"value":18446744073709551615},{"value":0},{"value":15},{"value":4343203648},{"value":0},{"value":276},{"value":0},{"value":6156546272}],"flavor":"ARM_THREAD_STATE64","lr":{"value":4311102112},"cpsr":{"value":1610616832},"fp":{"value":6156545584},"sp":{"value":6156545024},"esr":{"value":2449473542,"description":"(Data Abort) byte read Translation fault"},"pc":{"value":4311102320,"matchesCrashFrame":1},"far":{"value":0}},"queue":"com.apple.root.utility-qos","frames":[{"imageOffset":209776,"symbol":"-[DOFreeFireBridge attachWithError:]","symbolLocation":532,"imageIndex":0},{"imageOffset":648772,"symbol":"__72-[HUDMainApplicationDelegate application:didFinishLaunchingWithOptions:]_block_invoke","symbolLocation":344,"imageIndex":0},{"imageOffset":8992,"symbol":"_dispatch_call_block_and_release","symbolLocation":32,"imageIndex":13},{"imageOffset":16044,"symbol":"_dispatch_client_callout","symbolLocation":20,"imageIndex":13},{"imageOffset":88676,"symbol":"_dispatch_root_queue_drain","symbolLocation":684,"imageIndex":13},{"imageOffset":90456,"symbol":"_dispatch_worker_thread2","symbolLocation":164,"imageIndex":13},{"imageOffset":3488,"symbol":"_pthread_wqthread","symbolLocation":228,"imageIndex":14},{"imageOffset":2940,"symbol":"start_wqthread","symbolLocation":8,"imageIndex":14}]},{"id":360429,"name":"com.apple.uikit.eventfetch-thread","frames":[{"imageOffset":3236,"symbol":"mach_msg2_trap","symbolLocation":8,"imageIndex":10},{"imageOffset":80756,"symbol":"mach_msg2_internal","symbolLocation":80,"imageIndex":10},{"imageOffset":81484,"symbol":"mach_msg_overwrite","symbolLocation":540,"imageIndex":10},{"imageOffset":4584,"symbol":"mach_msg","symbolLocation":24,"imageIndex":10},{"imageOffset":495652,"symbol":"__CFRunLoopServiceMachPort","symbolLocation":160,"imageIndex":11},{"imageOffset":500304,"symbol":"__CFRunLoopRun","symbolLocation":1208,"imageIndex":11},{"imageOffset":521196,"symbol":"CFRunLoopRunSpecific","symbolLocation":612,"imageIndex":11},{"imageOffset":270260,"symbol":"-[NSRunLoop(NSRunLoop) runMode:beforeDate:]","symbolLocation":212,"imageIndex":15},{"imageOffset":269980,"symbol":"-[NSRunLoop(NSRunLoop) runUntilDate:]","symbolLocation":64,"imageIndex":15},{"imageOffset":5045448,"symbol":"-[UIEventFetcher threadMain]","symbolLocation":416,"imageIndex":16},{"imageOffset":374052,"symbol":"__NSThread__start__","symbolLocation":716,"imageIndex":15},{"imageOffset":5816,"symbol":"_pthread_start","symbolLocation":148,"imageIndex":14},{"imageOffset":2952,"symbol":"thread_start","symbolLocation":8,"imageIndex":14}]},{"id":360572,"frames":[{"imageOffset":2932,"symbol":"start_wqthread","symbolLocation":0,"imageIndex":14}]},{"id":360573,"frames":[{"imageOffset":2932,"symbol":"start_wqthread","symbolLocation":0,"imageIndex":14}]},{"id":360592,"frames":[{"imageOffset":2932,"symbol":"start_wqthread","symbolLocation":0,"imageIndex":14}]},{"id":360595,"frames":[{"imageOffset":2932,"symbol":"start_wqthread","symbolLocation":0,"imageIndex":14}]}],
+  "usedImages" : [
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4310892544,
+    "size" : 770048,
+    "uuid" : "4c4c4455-5555-3144-a12d-66f8c9e57e76",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/FFKRW",
+    "name" : "FFKRW"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4312924160,
+    "size" : 65536,
+    "uuid" : "7e3041bb-7c5f-3b5f-a4a7-7c4cf7f3ff01",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/Frameworks\/Titan.framework\/Titan",
+    "name" : "Titan"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4313137152,
+    "size" : 32768,
+    "uuid" : "dcd168da-f683-3c68-bc39-c43ab8461fd5",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/Frameworks\/momentarius.framework\/momentarius",
+    "name" : "momentarius"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4313251840,
+    "size" : 49152,
+    "uuid" : "6426d920-2039-3707-a30a-82c53cc412e4",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/Frameworks\/ClearSword.framework\/ClearSword",
+    "name" : "ClearSword"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4313661440,
+    "size" : 49152,
+    "uuid" : "fe180989-2728-30ce-97f8-871d0bb28f9f",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/Frameworks\/DarkSword.framework\/DarkSword",
+    "name" : "DarkSword"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4314087424,
+    "size" : 147456,
+    "uuid" : "a60f7427-3b64-3df3-a684-5c81a66e1d4e",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/libxpf.dylib",
+    "name" : "libxpf.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4314365952,
+    "size" : 131072,
+    "uuid" : "1489e3ea-5b64-3054-92b8-cd5497e4529f",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/libchoma.dylib",
+    "name" : "libchoma.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4315561984,
+    "size" : 196608,
+    "uuid" : "cfa31af0-437a-30da-a405-b88812658d7f",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/libjailbreak.dylib",
+    "name" : "libjailbreak.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4315906048,
+    "size" : 147456,
+    "uuid" : "e6338b40-f73a-345b-b9a8-1327d4d023c8",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/379E3786-92DA-4454-BADD-3D33B2945CF9\/FFKRW.app\/libroothider.dylib",
+    "name" : "libroothider.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 4316364800,
+    "size" : 49152,
+    "uuid" : "7e77fc54-1c33-31c0-86e8-1fb7bf12836c",
+    "path" : "\/private\/preboot\/Cryptexes\/OS\/usr\/lib\/libobjc-trampolines.dylib",
+    "name" : "libobjc-trampolines.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 8097734656,
+    "size" : 229352,
+    "uuid" : "681b06a0-7f6b-3fa3-a2ce-063dc1da7b1b",
+    "path" : "\/usr\/lib\/system\/libsystem_kernel.dylib",
+    "name" : "libsystem_kernel.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7041036288,
+    "size" : 4096000,
+    "uuid" : "a900b459-0127-379e-9cba-0eab9c5d559f",
+    "path" : "\/System\/Library\/Frameworks\/CoreFoundation.framework\/CoreFoundation",
+    "name" : "CoreFoundation"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7567011840,
+    "size" : 547412,
+    "uuid" : "c3fc2ee4-367f-3086-beb8-420ad442bf88",
+    "path" : "\/usr\/lib\/dyld",
+    "name" : "dyld"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7163510784,
+    "size" : 290816,
+    "uuid" : "5d16936b-4e4c-3276-ba7a-69c9bc760aba",
+    "path" : "\/usr\/lib\/system\/libdispatch.dylib",
+    "name" : "libdispatch.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 8649805824,
+    "size" : 49140,
+    "uuid" : "aa302f5a-ffe5-327a-a003-3b288b935de1",
+    "path" : "\/usr\/lib\/system\/libsystem_pthread.dylib",
+    "name" : "libsystem_pthread.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6943215616,
+    "size" : 9297920,
+    "uuid" : "1715de5d-0893-3af0-b0c0-550bb14f91ec",
+    "path" : "\/System\/Library\/Frameworks\/Foundation.framework\/Foundation",
+    "name" : "Foundation"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7075045376,
+    "size" : 25317376,
+    "uuid" : "7d57a1d1-856f-338d-97db-880c4ec8b02e",
+    "path" : "\/System\/Library\/PrivateFrameworks\/UIKitCore.framework\/UIKitCore",
+    "name" : "UIKitCore"
+  }
+],
+  "sharedCache" : {
+  "base" : 6923403264,
+  "size" : 3032449024,
+  "uuid" : "b8f773f5-03b1-34d5-a335-69c60e4bdd2c"
+},
+  "vmSummary" : "ReadOnly portion of Libraries: Total=870.1M resident=0K(0%) swapped_out_or_unallocated=870.1M(100%)\nWritable regions: Total=111.2M written=0K(0%) resident=0K(0%) swapped_out=0K(0%) unallocated=111.2M(100%)\n\n                                VIRTUAL   REGION \nREGION TYPE                        SIZE    COUNT (non-coalesced) \n===========                     =======  ======= \nActivity Tracing                   256K        1 \nCG raster data                     128K        1 \nColorSync                          448K       25 \nCoreAnimation                       16K        1 \nCoreImage                         22.9M        1 \nDispatch continuations            6144K        1 \nFoundation                          16K        1 \nIOSurface (reserved)               784K       49         reserved VM address space (unallocated)\nKernel Alloc Once                   32K        1 \nMALLOC                            76.4M       36 \nMALLOC guard page                  128K        8 \nSTACK GUARD                        112K        7 \nStack                             4272K        7 \nVM_ALLOCATE                        192K        3 \n__AUTH                            1643K      179 \n__AUTH_CONST                      22.3M      519 \n__CTF                               824        1 \n__DATA                            8646K      522 \n__DATA_CONST                      26.1M      533 \n__DATA_DIRTY                      5474K      487 \n__FONT_DATA                        2352        1 \n__INFO_FILTER                         8        1 \n__LINKEDIT                       320.5M       11 \n__OBJC_RO                         79.8M        1 \n__OBJC_RW                         2465K        1 \n__TEXT                           549.6M      541 \ndyld private memory                272K        2 \nmapped file                      217.2M       15 \nshared memory                       48K        3 \n===========                     =======  ======= \nTOTAL                              1.3G     2959 \nTOTAL, minus reserved VM space     1.3G     2959 \n",
+  "legacyInfo" : {
+  "threadTriggered" : {
+    "queue" : "com.apple.root.utility-qos"
+  }
+},
+  "logWritingSignature" : "90d925c8fe2830d8af4483abf9a386228bee32c3",
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "60da5e84ab0ca017dace9abf",
+      "factorPackIds" : {
+
+      },
+      "deploymentId" : 240000008
+    },
+    {
+      "rolloutId" : "6391cacc75b0720ff1f8c695",
+      "factorPackIds" : {
+        "COREOS_ICD" : "63957f508061fa721c8edc4a"
+      },
+      "deploymentId" : 240000007
+    }
+  ],
+  "experiments" : [
+
+  ]
+}
+}

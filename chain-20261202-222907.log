@@ -1,0 +1,26 @@
+# Cofi chain session 2026-12-02 22:29:07
+[22:29:07.575] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:29:07.575] [ESP] Step 1: Running kernel exploit...
+[22:29:07.576] [DopamineKRW] bootstrap enter
+[22:29:07.577] [DopamineKRW] xpf start /private/preboot/E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2/System/Library/Caches/com.apple.kernelcaches/kernelcache
+[22:29:07.590] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:29:07.621] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:29:07.806] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[22:29:07.807] [DopamineKRW] xpf sets=6 iosurface=0
+[22:29:07.808] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[22:29:07.808] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[22:29:07.811] [DopamineKRW] DarkSword run...
+[22:29:09.801] [DopamineKRW] DarkSword init=0 kread=0x11bb43748 kwrite=0x11bb43808
+[22:29:09.801] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[22:29:09.801] [DopamineKRW] Titan skipped (isolation build)
+[22:29:09.801] [DopamineKRW] physrw skipped
+[22:29:09.801] [DopamineKRW] kernel r/w ready base=0xfffffff01f2f4000 slide=0x182f0000
+[22:29:09.801] [ESP] Dopamine kernel r/w ready (all supported devices)
+[22:29:09.801] [ESP] Sandbox already escaped
+[22:29:09.801] [ESP] Step 3: Opening SpringBoard channel...
+[22:29:09.802] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:29:09.803] [RemoteCall] Found SpringBoard in kernel (pid=32) — preparing EXC_GUARD thread hijack.
+[22:29:09.803] [RemoteCall] jb selfProc=0xffffffdfd7fed540 selfTask=0xffffffdfd7fedc70
+[22:29:09.803] [init_remote_call:1419] failed to prepare task_exc_guard for SpringBoard task=0xffffffdfd47dec80
+[22:29:09.803] [ESP] SpringBoard channel failed: task EXC_GUARD setup failed
+[22:29:09.803] [ESP] Activation failed

@@ -1,0 +1,41 @@
+# Cofi chain session 2026-12-03 09:52:56
+[09:52:56.928] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:56.928] [ESP] Step 1: Running kernel exploit...
+[09:52:56.928] [DopamineKRW] bootstrap enter
+[09:52:56.929] [+] iOS 16 offsets applied
+[09:52:56.944] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:56.972] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:57.005] [DopamineKRW] xpf start /private/preboot/E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2/System/Library/Caches/com.apple.kernelcaches/kernelcache
+[09:52:57.217] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[09:52:57.217] [DopamineKRW] xpf sets=6 iosurface=0
+[09:52:57.222] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[09:52:57.222] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[09:52:57.224] [DopamineKRW] DarkSword run...
+[09:52:58.028] [DopamineKRW] DarkSword init=0 kread=0x119313748 kwrite=0x119313808
+[09:52:58.028] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[09:52:58.028] [DopamineKRW] Titan skipped (isolation build)
+[09:52:58.028] [DopamineKRW] physrw skipped
+[09:52:58.028] [DopamineKRW] kernel r/w ready base=0xfffffff01e284000 slide=0x17280000
+[09:52:58.028] [ESP] Dopamine kernel r/w ready (all supported devices)
+[09:52:58.028] [ESP] Sandbox already escaped
+[09:52:58.028] [ESP] Step 3: Opening SpringBoard channel...
+[09:52:58.028] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [RemoteCall] Found SpringBoard in kernel (pid=32) — preparing EXC_GUARD thread hijack.
+[09:52:58.030] [RemoteCall] jb selfProc=0xffffffe968c707e8 selfTask=0xffffffe968c70f18
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [RC] ipc dbg itk=0xffc97696a6ffad8 raw=0 tab=0x4000000000 entry=0 size=0x18 smr=2 pac=0
+[09:52:58.030] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.030] [init_remote_call:1478] failed to resolve dummy thread kobject mach=0x9f0b addr=0
+[09:52:58.030] [ESP] SpringBoard channel failed: local bootstrap thread setup failed
+[09:52:58.034] [KRW] not ready: missing sockets control=-1 rw=-1
+[09:52:58.042] [ESP] Activation failed

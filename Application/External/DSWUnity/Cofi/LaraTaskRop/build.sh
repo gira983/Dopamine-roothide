@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 SDK="${1:?sdk path}"
-ROOT="$(cd "$(dirname "$0")/../../../.." && pwd)"
+ROOT="$(cd "$(dirname "$0")/../../../../.." && pwd)"
 COFI="$ROOT/Application/External/DSWUnity/Cofi"
 LARA="$ROOT/Application/Dopamine/LaraPersistence"
 OUT="${2:-$ROOT/out/Frameworks}"

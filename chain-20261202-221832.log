@@ -1,0 +1,7 @@
+# Cofi chain session 2026-12-02 22:18:32
+[22:18:32.940] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:18:32.941] [ESP] Step 1: Running kernel exploit...
+[22:18:32.941] [DopamineKRW] bootstrap enter
+[22:18:32.943] [DopamineKRW] downloading kernelcache
+[22:18:32.958] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:18:32.987] [KRW] not ready: missing sockets control=-1 rw=-1

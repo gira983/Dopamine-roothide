@@ -1,0 +1,158 @@
+{"app_name":"FilzaHelper","timestamp":"2026-12-02 22:09:04.00 +0300","app_version":"","slice_uuid":"0590e11a-7012-3497-8beb-c03d8e1b42b1","build_version":"","platform":2,"share_with_app_devs":0,"is_first_party":1,"bug_type":"309","os_version":"iPhone OS 16.6 (20G75)","roots_installed":0,"incident_id":"6B651696-4913-420A-8D27-20B52783FB79","name":"FilzaHelper"}
+{
+  "uptime" : 37,
+  "procRole" : "Unspecified",
+  "version" : 2,
+  "userID" : 0,
+  "deployVersion" : 210,
+  "modelCode" : "iPhone13,2",
+  "coalitionID" : 421,
+  "osVersion" : {
+    "isEmbedded" : true,
+    "train" : "iPhone OS 16.6",
+    "releaseType" : "User",
+    "build" : "20G75"
+  },
+  "captureTime" : "2026-12-02 22:09:03.1967 +0300",
+  "incident" : "6B651696-4913-420A-8D27-20B52783FB79",
+  "pid" : 260,
+  "cpuType" : "ARM-64",
+  "roots_installed" : 0,
+  "bug_type" : "309",
+  "procLaunch" : "2026-12-02 22:08:55.3382 +0300",
+  "procStartAbsTime" : 721875427,
+  "procExitAbsTime" : 909975881,
+  "procName" : "FilzaHelper",
+  "procPath" : "\/private\/var\/containers\/Bundle\/Application\/679C4FE0-6ADF-41F9-9156-9ED4F60BE2DD\/Filza.app\/helpers\/FilzaHelper",
+  "parentProc" : "Filza",
+  "parentPid" : 259,
+  "coalitionName" : "com.tigisoftware.Filza",
+  "crashReporterKey" : "0a9b96d82f1155f4b147f4e0aa7cb9f3c8e7404a",
+  "wasUnlockedSinceBoot" : 1,
+  "isLocked" : 0,
+  "codeSigningID" : "com.tigisoftware.Filza",
+  "codeSigningTeamID" : "T8ALTGMVXN",
+  "codeSigningFlags" : 570450689,
+  "codeSigningValidationCategory" : 4,
+  "codeSigningTrustLevel" : 0,
+  "basebandVersion" : "3.80.01",
+  "vmRegionInfo" : "0x2b1503f28 is not in any region.  Bytes after previous region: 442153  Bytes before following region: 98520\n      REGION TYPE                 START - END      [ VSIZE] PRT\/MAX SHRMOD  REGION DETAIL\n      Stack                    2b1490000-2b1498000 [   32K] rw-\/rwx SM=PRV  \n--->  GAP OF 0x84000 BYTES\n      Stack                    2b151c000-2b1524000 [   32K] rw-\/rwx SM=PRV  ",
+  "exception" : {"codes":"0x0000000000000001, 0x00000002b1503f28","rawCodes":[1,11564760872],"type":"EXC_BAD_ACCESS","signal":"SIGSEGV","subtype":"KERN_INVALID_ADDRESS at 0x00000002b1503f28"},
+  "termination" : {"flags":0,"code":11,"namespace":"SIGNAL","indicator":"Segmentation fault: 11","byProc":"exc handler","byPid":260},
+  "vmregioninfo" : "0x2b1503f28 is not in any region.  Bytes after previous region: 442153  Bytes before following region: 98520\n      REGION TYPE                 START - END      [ VSIZE] PRT\/MAX SHRMOD  REGION DETAIL\n      Stack                    2b1490000-2b1498000 [   32K] rw-\/rwx SM=PRV  \n--->  GAP OF 0x84000 BYTES\n      Stack                    2b151c000-2b1524000 [   32K] rw-\/rwx SM=PRV  ",
+  "faultingThread" : 2,
+  "threads" : [{"id":4115,"queue":"com.apple.main-thread","frames":[{"imageOffset":59496,"symbol":"__accept","symbolLocation":8,"imageIndex":1},{"imageOffset":40924,"symbol":"main","symbolLocation":728,"imageIndex":0},{"imageOffset":89580,"symbol":"start","symbolLocation":2220,"imageIndex":2}]},{"id":4116,"frames":[{"imageOffset":3236,"symbol":"mach_msg2_trap","symbolLocation":8,"imageIndex":1},{"imageOffset":80756,"symbol":"mach_msg2_internal","symbolLocation":80,"imageIndex":1},{"imageOffset":81484,"symbol":"mach_msg_overwrite","symbolLocation":540,"imageIndex":1},{"imageOffset":4584,"symbol":"mach_msg","symbolLocation":24,"imageIndex":1},{"imageOffset":495652,"symbol":"__CFRunLoopServiceMachPort","symbolLocation":160,"imageIndex":3},{"imageOffset":500304,"symbol":"__CFRunLoopRun","symbolLocation":1208,"imageIndex":3},{"imageOffset":521196,"symbol":"CFRunLoopRunSpecific","symbolLocation":612,"imageIndex":3},{"imageOffset":794276,"symbol":"CFRunLoopRun","symbolLocation":64,"imageIndex":3},{"imageOffset":24396,"symbol":"parent_check(void*)","symbolLocation":444,"imageIndex":0},{"imageOffset":5816,"symbol":"_pthread_start","symbolLocation":148,"imageIndex":4},{"imageOffset":2952,"symbol":"thread_start","symbolLocation":8,"imageIndex":4}]},{"triggered":true,"id":6552,"threadState":{"x":[{"value":4297392256},{"value":11565445128},{"value":0},{"value":1},{"value":4},{"value":419432703},{"value":0},{"value":0},{"value":0},{"value":0},{"value":11564760872},{"value":11564744704},{"value":16168},{"value":185968376},{"value":4294967295},{"value":0},{"value":15534603968958496896},{"value":0},{"value":0},{"value":1},{"value":11565445120},{"value":4297437696},{"value":4297392256},{"value":4},{"value":36},{"value":4},{"value":0},{"value":1},{"value":11567165664}],"flavor":"ARM_THREAD_STATE64","lr":{"value":8377252766440937624},"cpsr":{"value":1610616832},"fp":{"value":11567164288},"sp":{"value":11567164176},"esr":{"value":2449473543,"description":"(Data Abort) byte read Translation fault"},"pc":{"value":7136530040,"matchesCrashFrame":1},"far":{"value":11564760872}},"frames":[{"imageOffset":11896,"symbol":"tiny_malloc_from_free_list","symbolLocation":308,"imageIndex":5},{"imageOffset":14488,"symbol":"tiny_malloc_should_clear","symbolLocation":216,"imageIndex":5},{"imageOffset":27228,"symbol":"szone_malloc_should_clear","symbolLocation":80,"imageIndex":5},{"imageOffset":27316,"symbol":"strdup","symbolLocation":40,"imageIndex":6},{"imageOffset":7656,"symbol":"xpc_string_create","symbolLocation":20,"imageIndex":7},{"imageOffset":44308,"imageIndex":0},{"imageOffset":44484,"imageIndex":0},{"imageOffset":44040,"symbol":"xpc_deserialize","symbolLocation":92,"imageIndex":0},{"imageOffset":25040,"imageIndex":0},{"imageOffset":24604,"symbol":"sock_main(void*)","symbolLocation":48,"imageIndex":0},{"imageOffset":5816,"symbol":"_pthread_start","symbolLocation":148,"imageIndex":4},{"imageOffset":2952,"symbol":"thread_start","symbolLocation":8,"imageIndex":4}]}],
+  "usedImages" : [
+  {
+    "source" : "P",
+    "arch" : "arm64",
+    "base" : 4296851456,
+    "size" : 65536,
+    "uuid" : "0590e11a-7012-3497-8beb-c03d8e1b42b1",
+    "path" : "\/private\/var\/containers\/Bundle\/Application\/679C4FE0-6ADF-41F9-9156-9ED4F60BE2DD\/Filza.app\/helpers\/FilzaHelper",
+    "name" : "FilzaHelper"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7953588224,
+    "size" : 229352,
+    "uuid" : "681b06a0-7f6b-3fa3-a2ce-063dc1da7b1b",
+    "path" : "\/usr\/lib\/system\/libsystem_kernel.dylib",
+    "name" : "libsystem_kernel.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7422865408,
+    "size" : 547412,
+    "uuid" : "c3fc2ee4-367f-3086-beb8-420ad442bf88",
+    "path" : "\/usr\/lib\/dyld",
+    "name" : "dyld"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 6896889856,
+    "size" : 4096000,
+    "uuid" : "a900b459-0127-379e-9cba-0eab9c5d559f",
+    "path" : "\/System\/Library\/Frameworks\/CoreFoundation.framework\/CoreFoundation",
+    "name" : "CoreFoundation"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 8505659392,
+    "size" : 49140,
+    "uuid" : "aa302f5a-ffe5-327a-a003-3b288b935de1",
+    "path" : "\/usr\/lib\/system\/libsystem_pthread.dylib",
+    "name" : "libsystem_pthread.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7136518144,
+    "size" : 147444,
+    "uuid" : "8fef35c1-d120-3b15-8e5a-3612c9d89e76",
+    "path" : "\/usr\/lib\/system\/libsystem_malloc.dylib",
+    "name" : "libsystem_malloc.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 7019655168,
+    "size" : 516084,
+    "uuid" : "073251d1-d4c9-3774-8cee-75210751a5d8",
+    "path" : "\/usr\/lib\/system\/libsystem_c.dylib",
+    "name" : "libsystem_c.dylib"
+  },
+  {
+    "source" : "P",
+    "arch" : "arm64e",
+    "base" : 8505933824,
+    "size" : 270336,
+    "uuid" : "a0d322a3-d772-3260-9690-71f28737c43c",
+    "path" : "\/usr\/lib\/system\/libxpc.dylib",
+    "name" : "libxpc.dylib"
+  },
+  {
+    "size" : 0,
+    "source" : "A",
+    "base" : 0,
+    "uuid" : "00000000-0000-0000-0000-000000000000"
+  }
+],
+  "sharedCache" : {
+  "base" : 6779256832,
+  "size" : 3032449024,
+  "uuid" : "b8f773f5-03b1-34d5-a335-69c60e4bdd2c"
+},
+  "vmSummary" : "ReadOnly portion of Libraries: Total=377.1M resident=0K(0%) swapped_out_or_unallocated=377.1M(100%)\nWritable regions: Total=106.7M written=0K(0%) resident=0K(0%) swapped_out=0K(0%) unallocated=106.7M(100%)\n\n                                VIRTUAL   REGION \nREGION TYPE                        SIZE    COUNT (non-coalesced) \n===========                     =======  ======= \nActivity Tracing                   256K        1 \nDispatch continuations            6144K        1 \nKernel Alloc Once                   32K        1 \nMALLOC                            38.1M       16 \nMALLOC guard page                   64K        4 \nSTACK GUARD                         48K        3 \nStack                             62.0M     1923 \n__AUTH                             230K       27 \n__AUTH_CONST                      2067K       86 \n__DATA                            1044K       85 \n__DATA_CONST                      3663K       87 \n__DATA_DIRTY                       416K       78 \n__LINKEDIT                       319.2M        2 \n__OBJC_RO                         79.8M        1 \n__OBJC_RW                         2465K        1 \n__TEXT                            57.8M       92 \ndyld private memory                272K        1 \nmapped file                         64K        1 \nshared memory                       32K        2 \n===========                     =======  ======= \nTOTAL                            573.5M     2412 \n",
+  "legacyInfo" : {
+  "threadTriggered" : {
+
+  }
+},
+  "logWritingSignature" : "9412b266b6591b73d0e679f208ffa253ddcdc430",
+  "trialInfo" : {
+  "rollouts" : [
+    {
+      "rolloutId" : "60da5e84ab0ca017dace9abf",
+      "factorPackIds" : {
+
+      },
+      "deploymentId" : 240000008
+    },
+    {
+      "rolloutId" : "6391cacc75b0720ff1f8c695",
+      "factorPackIds" : {
+        "COREOS_ICD" : "63957f508061fa721c8edc4a"
+      },
+      "deploymentId" : 240000007
+    }
+  ],
+  "experiments" : [
+
+  ]
+}
+}

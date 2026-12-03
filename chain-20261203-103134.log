@@ -1,0 +1,112 @@
+# Cofi chain session 2026-12-03 10:31:34
+[10:31:34.406] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:34.406] [ESP] Step 1: Running kernel exploit...
+[10:31:34.407] [DopamineKRW] bootstrap enter
+[10:31:34.407] [+] iOS 16 offsets applied
+[10:31:34.445] [DopamineKRW] xpf start /private/preboot/E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2/System/Library/Caches/com.apple.kernelcaches/kernelcache
+[10:31:34.451] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:34.477] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:34.680] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[10:31:34.680] [DopamineKRW] xpf sets=6 iosurface=0
+[10:31:34.682] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[10:31:34.682] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[10:31:34.684] [DopamineKRW] DarkSword run...
+[10:31:35.627] [DopamineKRW] DarkSword init=0 kread=0x119f93748 kwrite=0x119f93808
+[10:31:35.627] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[10:31:35.627] [DopamineKRW] Titan skipped (isolation build)
+[10:31:35.627] [DopamineKRW] physrw skipped
+[10:31:35.627] [DopamineKRW] kernel r/w ready base=0xfffffff01e284000 slide=0x17280000
+[10:31:35.627] [ESP] Dopamine kernel r/w ready (all supported devices)
+[10:31:35.627] [ESP] Sandbox already escaped
+[10:31:35.628] [ESP] Step 3: Opening SpringBoard channel...
+[10:31:35.628] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [RemoteCall] Found SpringBoard in kernel (pid=32) — preparing EXC_GUARD thread hijack.
+[10:31:35.629] [RemoteCall] jb selfProc=0xffffffe969be17f8 selfTask=0xffffffe969be1f28
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [RC] ipc dbg itk=0xffffffe96a7024d0 raw=0xffffff9c08c10026 tab=0xffffffdc08c10000 entry=0xffffffdc08c105b8 size=0x18 smr=2 pac=1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.629] [RC] thr=0xffffffeb3777a520 task=0 self=0xffffffe96a5a8478 tro=0xffffffe96a5a84d0
+[10:31:35.629] [init_remote_call:1578] failed on getting first thread at all, resetting
+[10:31:35.633] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:35.646] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.634] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.634] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.634] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:36.635] [RC] thr=0xffffffeb3777a520 task=0 self=0xffffffe96a5a8478 tro=0xffffffe96a5a84d0
+[10:31:36.635] [init_remote_call:1578] failed on getting first thread at all, resetting
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.640] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.641] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.641] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.641] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.641] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:37.641] [RC] thr=0xffffffeb3777a520 task=0 self=0xffffffe96a5a8478 tro=0xffffffe96a5a84d0
+[10:31:37.641] [init_remote_call:1578] failed on getting first thread at all, resetting
+[10:31:38.646] [KRW] not ready: missing sockets control=-1 rw=-1
+[10:31:38.646] [init_remote_call:1652] Exception injection failed. Aborting.
+[10:31:38.648] [ESP] SpringBoard channel failed: no injectable target threads
+[10:31:38.648] [ESP] Activation failed

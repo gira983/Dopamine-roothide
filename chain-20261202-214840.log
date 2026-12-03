@@ -1,0 +1,24 @@
+# Cofi chain session 2026-12-02 21:48:40
+[21:48:40.704] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:48:40.704] [ESP] Step 1: Running kernel exploit...
+[21:48:40.704] [DopamineKRW] bootstrap enter
+[21:48:40.706] [DopamineKRW] xpf start /private/preboot/E24576819347DBC971312582B8E7EDA46049558DE956CBFF02CFD25D54D1DB1D762560C8644E4C6AF6E0B32A411C96A2/System/Library/Caches/com.apple.kernelcaches/kernelcache
+[21:48:40.723] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:48:40.752] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:48:40.923] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[21:48:40.924] [DopamineKRW] xpf sets=6 iosurface=0
+[21:48:40.925] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[21:48:40.925] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[21:48:40.929] [DopamineKRW] DarkSword run...
+[21:48:42.908] [DopamineKRW] DarkSword init=0 kread=0x115c7f748 kwrite=0x115c7f808
+[21:48:42.908] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[21:48:42.908] [DopamineKRW] Titan skipped (isolation build)
+[21:48:42.908] [DopamineKRW] physrw skipped
+[21:48:42.908] [DopamineKRW] kernel r/w ready base=0xfffffff011ffc000 slide=0xaff8000
+[21:48:42.908] [ESP] Dopamine kernel r/w ready (all supported devices)
+[21:48:42.908] [ESP] Sandbox already escaped
+[21:48:42.908] [ESP] Step 3: Opening SpringBoard channel...
+[21:48:42.908] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:48:42.908] [init_remote_call:1352] KRW unavailable; refusing RemoteCall init for SpringBoard
+[21:48:42.908] [ESP] SpringBoard channel failed: KRW unavailable
+[21:48:42.910] [ESP] Activation failed

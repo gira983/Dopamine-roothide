@@ -1,0 +1,11 @@
+{"os_version":"iPhone OS 16.6 (20G75)","bug_type":"115","timestamp":"2026-12-02 19:40:07.00 +0300","name":"Reset count","roots_installed":0,"incident_id":"007ADB20-524B-4872-AF1C-4F8198BA48BF"}
+Incident Identifier: 007ADB20-524B-4872-AF1C-4F8198BA48BF
+CrashReporter Key:   0a9b96d82f1155f4b147f4e0aa7cb9f3c8e7404a
+Date: 2026-12-02 19:40:07.93 +0300
+Reset count: 1
+Boot failure count: 0
+Boot faults: 
+Boot stage: 0x0
+Boot app: 2955352102
+socId: 8101
+socRevision: 11

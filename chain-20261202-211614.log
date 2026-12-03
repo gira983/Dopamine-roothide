@@ -1,0 +1,25 @@
+# Cofi chain session 2026-12-02 21:16:14
+[21:16:14.063] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:14.063] [ESP] Step 1: Running kernel exploit...
+[21:16:14.065] [DopamineKRW] bootstrap enter
+[21:16:14.066] [DopamineKRW] downloading kernelcache
+[21:16:14.087] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:14.119] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:16.784] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:23.560] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:29.976] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:34.341] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:16:35.603] [DopamineKRW] xpf start /var/mobile/Containers/Data/Application/D413651D-3C65-4551-B467-60D9EE671D3C/Documents/kernelcache
+[21:16:35.783] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[21:16:35.783] [DopamineKRW] xpf sets=6 iosurface=0
+[21:16:35.785] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[21:16:35.785] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[21:16:35.788] [DopamineKRW] DarkSword run...
+[21:16:39.090] [DopamineKRW] DarkSword init=0 kread=0x10f27f748 kwrite=0x10f27f808
+[21:16:39.090] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[21:16:39.090] [DopamineKRW] Titan skipped (isolation build)
+[21:16:39.090] [DopamineKRW] physrw skipped
+[21:16:39.090] [DopamineKRW] kernel r/w ready base=0xfffffff011ffc000 slide=0xaff8000
+[21:16:39.090] [ESP] Dopamine kernel r/w ready (all supported devices)
+[21:16:39.090] [ESP] Step 2: Patching sandbox extensions...
+[21:16:39.090] [KRW] not ready: missing sockets control=-1 rw=-1

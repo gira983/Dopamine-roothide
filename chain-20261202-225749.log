@@ -1,0 +1,15 @@
+# Cofi chain session 2026-12-02 22:57:49
+[22:57:49.968] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:57:49.968] [ESP] Step 1: Running kernel exploit...
+[22:57:49.968] [DopamineKRW] bootstrap enter
+[22:57:49.971] [DopamineKRW] preboot kernelcache unavailable, fetching exact build
+[22:57:49.986] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:57:50.010] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:58:44.406] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:58:53.873] [KRW] not ready: missing sockets control=-1 rw=-1
+[22:59:14.258] [DopamineKRW] grab_images_for ret=0 build=20G75
+[22:59:14.258] [DopamineKRW] exact fetch failed, trying latest firmware
+[22:59:41.111] [DopamineKRW] kernelcache not found
+[22:59:41.112] [DopamineKRW] kernelcache not found
+[22:59:41.112] [ESP] Dopamine kernel exploit failed
+[22:59:41.112] [ESP] Activation failed

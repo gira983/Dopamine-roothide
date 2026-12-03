@@ -1,0 +1,39 @@
+# Cofi chain session 2026-12-02 21:30:16
+[21:30:16.268] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:16.268] [ESP] Step 1: Running kernel exploit...
+[21:30:16.269] [DopamineKRW] bootstrap enter
+[21:30:16.271] [DopamineKRW] downloading kernelcache
+[21:30:16.286] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:16.313] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:27.495] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:35.552] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:38.536] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:39.572] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:40.961] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:41.629] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:30:47.126] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:22.323] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:29.991] [DopamineKRW] xpf start /var/mobile/Containers/Data/Application/E6192591-11DA-4588-8479-39F33F26A894/Documents/kernelcache
+[21:31:30.170] [DopamineKRW] xpf skip IOSurface: Failed to find set "IOSurface"
+[21:31:30.170] [DopamineKRW] xpf sets=6 iosurface=0
+[21:31:30.172] [DopamineKRW] offsets ready staticBase=0xfffffff007004000 xpfBase=0x0
+[21:31:30.172] [DopamineKRW] check slide=0x0 socket.usecount=0x22c inpcb.next=0x20 protosw.input=0x28
+[21:31:30.174] [DopamineKRW] DarkSword run...
+[21:31:30.567] [DopamineKRW] DarkSword init=0 kread=0x11b367748 kwrite=0x11b367808
+[21:31:30.567] [DopamineKRW] translation/IOSurface skipped (DarkSword primitives kept)
+[21:31:30.567] [DopamineKRW] Titan skipped (isolation build)
+[21:31:30.567] [DopamineKRW] physrw skipped
+[21:31:30.568] [DopamineKRW] kernel r/w ready base=0xfffffff011ffc000 slide=0xaff8000
+[21:31:30.568] [ESP] Dopamine kernel r/w ready (all supported devices)
+[21:31:30.568] [ESP] Step 2: Patching sandbox extensions...
+[21:31:30.568] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:30.568] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:30.568] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:30.568] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:30.568] [SBX] self=0xffffffe134baa298 label=0xffffffe134e7bd48 sbx=0xffffffe134d0eff0
+[21:31:30.568] [KRW] not ready: missing sockets control=-1 rw=-1
+[21:31:30.568] [SBX] ext_set=0x6bf0f26136ce5540
+[21:31:30.568] [ESP] patch_sandbox_ext failed, trying borrow from SpringBoard
+[21:31:30.568] borrow_sandbox_ext: process not found: SpringBoard proc=0x0
+[21:31:30.568] [ESP] borrow_sandbox_ext also failed: -1
+[21:31:30.570] [ESP] Activation failed
