@@ -1471,7 +1471,7 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
     uint64_t dbgTab = dbgItk ? kread_smrptr(dbgItk + off_ipc_space_is_table) : 0;
     uint64_t dbgEntry = task_get_ipc_port_table_entry(selfTask, dummyThreadMach);
     log_user("[RC] ipc dbg itk=%#llx raw=%#llx tab=%#llx entry=%#llx size=%#x smr=%d pac=%d\n",
-             dbgItk, dbgRaw, dbgTab, dbgEntry, sizeof_ipc_entry, smr_base, (int)gIsPACSupported);
+             dbgItk, dbgRaw, dbgTab, dbgEntry, (unsigned)sizeof_ipc_entry, (unsigned)smr_base, (int)gIsPACSupported);
     uint64_t dummyThreadAddr = task_get_ipc_port_kobject(selfTask, dummyThreadMach);
     if (!is_kaddr_valid(dummyThreadAddr)) {
         printf("[%s:%d] failed to resolve dummy thread kobject mach=0x%x addr=%#llx\n",
