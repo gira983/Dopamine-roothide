@@ -1554,6 +1554,19 @@ int init_remote_call(const char* process, bool useMigFilterBypass) {
 
     while (successThreadCount < targetInjectedThreadCount && validThreadCount < 5 && retryCount < 3) {
         uint64_t task = thread_get_task(currThread);
+        if (!task) {
+            uint64_t tro = kread64(currThread + off_thread_t_tro);
+            if (is_kaddr_valid(tro)) {
+                for (int ti = 0; ti < 8; ti++) {
+                    uint64_t cand = kread64(tro + ti * 8);
+                    if (cand == g_RC_taskAddr) {
+                        task = cand;
+                        printf("[RC] task resolved via tro+0x%x\n", ti * 8);
+                        break;
+                    }
+                }
+            }
+        }
         if (validThreadCount + successThreadCount < 12) {
             printf("[RC] thr=%#llx task=%#llx self=%#llx tro=%#llx\n",
                    (unsigned long long)currThread, (unsigned long long)task,
