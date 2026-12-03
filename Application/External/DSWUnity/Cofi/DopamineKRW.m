@@ -18,6 +18,7 @@
 #import <fcntl.h>
 #import <unistd.h>
 #import <string.h>
+#import <stdio.h>
 
 #define KDY_ENABLE_TITAN 0
 #define KDY_DRYRUN 0
@@ -187,7 +188,24 @@ static NSString *kdy_kernelcache_path(void) {
     NSString *board = kdy_sysctl_string("hw.target");
     NSString *osStr = [[UIDevice currentDevice] systemVersion];
     NSString *donorOut = [docsDir stringByAppendingPathComponent:@"kernelcache"];
+    NSString *donorErr = [docsDir stringByAppendingPathComponent:@"grabkernel.err"];
+    int savedErr = dup(2);
+    int errFd = open(donorErr.fileSystemRepresentation, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+    if (errFd >= 0) dup2(errFd, 2);
     BOOL fetched = kdy_grab_kernelcache_lara(donorOut);
+    fflush(stderr);
+    if (errFd >= 0) { dup2(savedErr, 2); close(errFd); }
+    if (savedErr >= 0) close(savedErr);
+    NSString *errText = [NSString stringWithContentsOfFile:donorErr encoding:NSUTF8StringEncoding error:nil];
+    if (errText.length) kdy_log("[DopamineKRW] donor stderr: %s\n", errText.UTF8String);
+    NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:donorOut error:nil];
+    uint8_t head[16] = {0};
+    NSFileHandle *fh = [NSFileHandle fileHandleForReadingAtPath:donorOut];
+    NSData *hd = [fh readDataOfLength:sizeof(head)];
+    [fh closeFile];
+    if (hd.length) memcpy(head, hd.bytes, hd.length);
+    kdy_log("[DopamineKRW] donor ret=%d size=%llu head=%02x%02x%02x%02x\n",
+            fetched, (unsigned long long)[attrs fileSize], head[0], head[1], head[2], head[3]);
     if (fetched && kdy_kernelcache_valid(donorOut, build)) {
         kdy_remember_path(donorOut);
         kdy_cache_kernelcache(donorOut);
